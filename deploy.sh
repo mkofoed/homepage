@@ -52,8 +52,19 @@ log "🐋 Pulling new image: $IMAGE_TAG"
 docker compose -f docker-compose.prod.yml pull web
 
 log "📂 Running migrations..."
-# Fake migration 0005 if it's in a broken partial state (attempted to alter hypertable)
-docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate dashboard 0005 --fake 2>/dev/null || true
+# Repair: an earlier step here faked dashboard back to 0005 on every deploy, which
+# unrecorded 0006-0008 although their tables exist. Re-record them only in that
+# exact state (table present, 0006 unrecorded); otherwise this does nothing.
+if docker compose -f docker-compose.prod.yml run --rm web python manage.py shell -c "
+from django.db import connection
+from django.db.migrations.recorder import MigrationRecorder
+applied = MigrationRecorder(connection).applied_migrations()
+broken = 'dashboard_gridreading' in connection.introspection.table_names() and ('dashboard', '0006_gridreading_gridquarterhour') not in applied
+raise SystemExit(0 if broken else 1)
+"; then
+    log "🩹 Re-recording dashboard migrations 0006-0008 that already ran..."
+    docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate dashboard 0008_drop_visitor_page_views --fake
+fi
 if ! docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate; then
     log "❌ Migration failed. Aborting deployment to avoid downtime."
     exit 1

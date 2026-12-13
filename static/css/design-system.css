@@ -987,12 +987,26 @@ a.ds-card:hover { border-color: var(--ds-border-strong); color: var(--ds-text-pr
 
 .grid-live__map {
   margin: 0;
-  padding: var(--ds-space-4);
+  overflow: hidden;
   background: var(--ds-surface);
   border: 1px solid var(--ds-border);
   border-radius: var(--ds-radius-xl);
 }
 .grid-live__map svg { display: block; width: 100%; height: auto; }
+.grid-live__map .grid-live__caption { margin: 0; padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4); }
+/* Land sits one step above the sea (the panel surface); Denmark carries a hint of the accent. */
+.grid-map__abroad {
+  fill: color-mix(in srgb, var(--ds-text-primary) 9%, var(--ds-surface));
+  stroke: color-mix(in srgb, var(--ds-text-primary) 22%, var(--ds-surface));
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.grid-map__home {
+  fill: color-mix(in srgb, var(--ds-accent) 20%, var(--ds-surface));
+  stroke: color-mix(in srgb, var(--ds-accent) 55%, var(--ds-surface));
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
 .grid-live__caption,
 .grid-mix__note,
 .grid-live__source {
@@ -1012,10 +1026,15 @@ a.ds-card:hover { border-color: var(--ds-border-strong); color: var(--ds-text-pr
 .grid-node:not(.grid-node--home) .grid-node__code { font-size: 13px; fill: var(--ds-text-secondary); }
 .grid-node__name {
   font: 500 13px var(--ds-font-body);
-  fill: var(--ds-text-muted);
+  fill: var(--ds-text-secondary);
   text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--ds-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
-.grid-node__name--inside { font-size: 12px; fill: var(--ds-text-secondary); }
+.grid-node__name--inside { font-size: 12px; stroke: none; }
+.grid-node__name--side { text-anchor: start; }
 
 .grid-link__track { fill: none; stroke: var(--ds-border); stroke-width: 10; stroke-linecap: round; opacity: 0.55; }
 .grid-link__flow {
@@ -1040,7 +1059,6 @@ a.ds-card:hover { border-color: var(--ds-border-strong); color: var(--ds-text-pr
 @keyframes grid-flow { to { stroke-dashoffset: -14.1; } }
 /* The map scales to about half size on phones: enlarge its text in SVG units to stay legible. */
 @media (max-width: 40rem) {
-  .grid-live__map { padding: var(--ds-space-2); }
   .grid-link__label { font-size: 20px; stroke-width: 6px; }
   .grid-node__code, .grid-node:not(.grid-node--home) .grid-node__code { font-size: 19px; }
   .grid-node__name { font-size: 19px; }

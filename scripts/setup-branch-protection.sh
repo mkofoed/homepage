@@ -29,7 +29,7 @@ gh auth status >/dev/null 2>&1 || {
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 echo "Applying branch protection to ${repo}:main"
 
-# The three contexts below are the `name:` values of the jobs in
+# The contexts below are the `name:` values of the jobs in
 # .github/workflows/ci.yml. Rename a job there and the rule silently stops
 # requiring it, so change both together.
 if ! gh api -X PUT "repos/${repo}/branches/main/protection" --input - >/dev/null <<'JSON'
@@ -39,7 +39,10 @@ if ! gh api -X PUT "repos/${repo}/branches/main/protection" --input - >/dev/null
     "contexts": [
       "Lint, type check, and test",
       "Tailwind build is committed",
-      "Production Compose file is valid"
+      "Production Compose file is valid",
+      "Migrations on TimescaleDB",
+      "Shell scripts pass shellcheck",
+      "Production image builds"
     ]
   },
   "required_pull_request_reviews": { "required_approving_review_count": 0 },

@@ -5,11 +5,14 @@ from asgiref.testing import ApplicationCommunicator
 from channels.routing import URLRouter
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.db import connection
+from django.db.migrations.recorder import MigrationRecorder
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from blog.models import Post
 from config.ws_routing import websocket_urlpatterns
+from core.management.commands import migrate_for_deploy
 
 
 class HomeViewTests(TestCase):
@@ -185,3 +188,40 @@ class VisitorMapRedirectTests(SimpleTestCase):
         response = self.client.get("/visitors/")
 
         self.assertRedirects(response, reverse("grid_live"), status_code=301, fetch_redirect_response=False)
+
+
+class MigrateForDeployTests(TestCase):
+    """The deploy migration step only re-records migrations in the one known broken state."""
+
+    def setUp(self) -> None:
+        self.recorder = MigrationRecorder(connection)
+        self.recorder.ensure_schema()
+        self.recorder.record_unapplied(*migrate_for_deploy.FIRST_GRID_MIGRATION)
+
+    def test_rerecords_when_table_exists_but_migration_is_unrecorded(self) -> None:
+        self.assertTrue(migrate_for_deploy.grid_migrations_need_rerecording())
+
+    def test_leaves_recorded_migrations_alone(self) -> None:
+        self.recorder.record_applied(*migrate_for_deploy.FIRST_GRID_MIGRATION)
+        self.assertFalse(migrate_for_deploy.grid_migrations_need_rerecording())
+
+    def test_fresh_database_migrates_normally(self) -> None:
+        with patch.object(connection.introspection, "table_names", return_value=[]):
+            self.assertFalse(migrate_for_deploy.grid_migrations_need_rerecording())
+
+    @patch("core.management.commands.migrate_for_deploy.call_command")
+    def test_command_fakes_forward_then_migrates(self, call_command) -> None:
+        migrate_for_deploy.Command().run_from_argv(["manage.py", "migrate_for_deploy"])
+        self.assertEqual(call_command.call_count, 2)
+        fake_call, migrate_call = call_command.call_args_list
+        self.assertEqual(fake_call.args, ("migrate", "dashboard", migrate_for_deploy.LAST_FAKED_MIGRATION))
+        self.assertTrue(fake_call.kwargs["fake"])
+        self.assertEqual(migrate_call.args, ("migrate",))
+        self.assertNotIn("fake", migrate_call.kwargs)
+
+    @patch("core.management.commands.migrate_for_deploy.call_command")
+    def test_command_only_migrates_when_records_are_intact(self, call_command) -> None:
+        self.recorder.record_applied(*migrate_for_deploy.FIRST_GRID_MIGRATION)
+        migrate_for_deploy.Command().run_from_argv(["manage.py", "migrate_for_deploy"])
+        call_command.assert_called_once()
+        self.assertEqual(call_command.call_args.args, ("migrate",))

@@ -71,7 +71,9 @@ dcw coverage run manage.py test --settings=config.settings.test && dcw coverage 
 swaps Redis and Channels for in-memory backends. That makes the suite fast and
 hermetic, but it does **not** exercise TimescaleDB hypertable SQL, continuous
 aggregates, production proxy behaviour, or the deployment configuration.
-Changes in those areas need validation against real PostgreSQL with TimescaleDB.
+The `Migrations on TimescaleDB` CI job runs the deploy migration step against a
+real TimescaleDB on every pull request. For a fast local loop, run
+`dcw python manage.py migrate_for_deploy` against your development database.
 
 ## Commit and PR conventions
 
@@ -103,13 +105,13 @@ Two deliberate choices for a solo repository:
 - `enforce_admins: false` leaves you an override for a genuine emergency. Set
   it to `true` in the script if you would rather not have that escape hatch.
 
-The three required contexts are the `name:` values of the jobs in `ci.yml`.
+The required contexts are the `name:` values of the jobs in `ci.yml`.
 Rename a job and the rule silently stops requiring it, so change both together.
 
 If you would rather use the UI: **Settings → Branches → Add branch protection
 rule**, branch name pattern `main`, then tick *Require a pull request before
 merging* (0 approvals) and *Require status checks to pass before merging* →
-*Require branches to be up to date*, and add the three checks. They only
+*Require branches to be up to date*, and add the checks the script lists. They only
 appear in that search once they have run at least once, so open a throwaway
 pull request first if the list is empty. The script's API call is a full
 replace, not a merge, so anything you add here that isn't also in the script

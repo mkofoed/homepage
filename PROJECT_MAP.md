@@ -96,17 +96,20 @@ the source of truth.
   health checks, and immutable application image selection.
 - `nginx/`: TLS proxy, security headers, rate limiting, static/media serving,
   unknown-host rejection, and WebSocket upgrades.
-- `deploy.sh`: database startup, TimescaleDB initialization, migration,
+- `deploy.sh`: database startup, TimescaleDB initialization, migration
+  (`manage.py migrate_for_deploy`, in `core/management/commands/`),
   static collection, rollout, health check, and rollback trigger.
 - `rollback.sh`: previous-image rollback and health verification.
 - `setup_hetzner.sh`: VM bootstrap.
 - `scripts/setup-branch-protection.sh`: idempotent branch-protection rule for
   `main`; the required checks must match the job names in `ci.yml`.
-- `.github/workflows/ci.yml`: pull-request gate — lint, template lint, type
-  check, Django checks, tests with coverage, stale-Tailwind detection, and
-  production Compose validation.
-- `.github/workflows/deploy.yml`: quality checks, GHCR image publication,
-  SBOM/provenance, and VM deployment.
+- `.github/workflows/ci.yml`: the one quality gate, for pull requests and
+  (via `workflow_call`) deploys — lint, template lint, type check, Django
+  checks, tests with coverage, stale-Tailwind detection, production Compose
+  validation, migrations against a TimescaleDB service container, shellcheck,
+  and on pull requests a `Dockerfile.prod` build.
+- `.github/workflows/deploy.yml`: calls `ci.yml`, then GHCR image publication,
+  SBOM/provenance, VM deployment, and an external smoke test.
 - `.github/dependabot.yml`: weekly updates for GitHub Actions SHA pins, uv,
   npm, and base images.
 

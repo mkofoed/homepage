@@ -36,8 +36,9 @@ Python or system dependencies.
 ## Before you commit — run the same gate as CI
 
 `main` deploys to production on every push. `ci.yml` runs the gate on pull
-requests, so work on a branch and let it go green before merging; running it
-locally first is faster than a round trip.
+requests, and `deploy.yml` calls the same workflow before it deploys, so work
+on a branch and let it go green before merging; running it locally first is
+faster than a round trip.
 
 ```bash
 alias dcw='docker compose exec -T -e UV_CACHE_DIR=/tmp/uv-cache web uv run'
@@ -52,8 +53,14 @@ dcw coverage run manage.py test --settings=config.settings.test && dcw coverage 
 
 npm run build:css && git diff --stat -- static/css/tailwind.css   # must be empty
 
-docker compose -f docker-compose.prod.yml config --quiet   # uses your local .env; only ci.yml runs this, not deploy.yml
+docker compose -f docker-compose.prod.yml config --quiet   # uses your local .env
 ```
+
+CI also runs three checks that have no one-line local equivalent: the deploy
+migration step (`manage.py migrate_for_deploy`) twice against a TimescaleDB
+service container, plus a drift repair and a reverse-and-reapply of the
+dashboard migrations; shellcheck on the shell scripts (also a pre-commit hook);
+and, on pull requests only, a build of `Dockerfile.prod`.
 
 All of these must be clean. A targeted test label is fine for fast feedback
 during development, but it is not sufficient before merge.
@@ -105,7 +112,9 @@ smallest validation that covers the change, escalate when shared behavior is
 affected, and always run `git diff --check` after edits. The test settings use
 SQLite in memory, disable app migrations, replace Redis/Channels with in-memory
 backends; they do not validate TimescaleDB SQL, continuous aggregates,
-production proxy behavior, or deployment configuration.
+production proxy behavior, or deployment configuration. The `Migrations on
+TimescaleDB` job in `ci.yml` covers the migrations themselves; proxy and
+deployment behavior are only exercised by the post-deploy smoke test.
 
 ## Application boundaries
 
@@ -205,14 +214,22 @@ have explicit timeouts and testable failure behavior; mock them in unit tests.
   permissions, locked installs, build cache, SBOM, and provenance generation.
   Dependabot (`.github/dependabot.yml`) is what moves those SHA pins forward;
   review its pull requests rather than unpinning.
-- Two workflows: `ci.yml` is the pull-request gate, `deploy.yml` is the
-  push-to-`main` gate plus build and deploy. When a check is added to one, add
-  it to the other, or a pull request will pass on checks that main then fails.
-  Two exceptions are intentional, not drift: djLint is PR-only (its ignore
-  list isn't tuned yet, so it must not be able to block a deploy on a
-  cosmetic template nit -- see the "Before you commit" note above), and the
-  production Compose validation is PR-only (a fast structural check that adds
-  nothing once `build`/`deploy` are about to use that same file for real).
+- The quality gate is defined once, in `ci.yml`. It runs on pull requests,
+  and `deploy.yml` calls it (`workflow_call`) before build and deploy, so a
+  check added there guards both. Jobs that only belong before merge (the
+  `Dockerfile.prod` build) check `github.event_name == 'pull_request'`.
+  djLint stays `continue-on-error` so a template nit cannot block a deploy.
+  Its job names are the required checks in
+  `scripts/setup-branch-protection.sh`; change both together.
+- Deploy migrations go through `manage.py migrate_for_deploy`
+  (`core/management/commands/`), never a bare `migrate` in `deploy.sh`, so
+  CI runs exactly the production step. Never fake migrations unconditionally
+  in a deploy script: an unconditional `--fake` back to an old migration is
+  what once unrecorded 0006-0008 and broke the next deploy.
+- After `deploy.sh`, `deploy.yml` smoke-tests the public site (health,
+  `/grid/`, a hashed stylesheet) from outside. `vars.SITE_URL` overrides the
+  default `https://mkofoed.dev`. Documentation-only pushes (`*.md`, `docs/`)
+  do not deploy.
 - Production uses immutable commit-SHA image tags. Changes to
   `Dockerfile.prod`, `docker-compose.prod.yml`, `.github/workflows/deploy.yml`,
   `deploy.sh`, `rollback.sh`, `setup_hetzner.sh`, or `nginx/` must preserve

@@ -4,9 +4,12 @@ set -euo pipefail
 
 if [ -f .env ]; then
     # Export only the vars we need, safely handling special characters
-    export POSTGRES_USER=$(grep -E '^POSTGRES_USER=' .env | head -1 | cut -d'=' -f2-)
-    export POSTGRES_DB=$(grep -E '^POSTGRES_DB=' .env | head -1 | cut -d'=' -f2-)
-    export REDIS_PASSWORD=$(grep -E '^REDIS_PASSWORD=' .env | head -1 | cut -d'=' -f2-)
+    POSTGRES_USER=$(grep -E '^POSTGRES_USER=' .env | head -1 | cut -d'=' -f2- || true)
+    export POSTGRES_USER
+    POSTGRES_DB=$(grep -E '^POSTGRES_DB=' .env | head -1 | cut -d'=' -f2- || true)
+    export POSTGRES_DB
+    REDIS_PASSWORD=$(grep -E '^REDIS_PASSWORD=' .env | head -1 | cut -d'=' -f2- || true)
+    export REDIS_PASSWORD
 fi
 
 IMAGE_TAG="${IMAGE_TAG:-${1:-latest}}"
@@ -26,7 +29,7 @@ docker compose -f docker-compose.prod.yml up -d db redis
 
 log "⏳ Waiting for database to be ready..."
 for i in $(seq 1 30); do
-  if docker compose -f docker-compose.prod.yml exec -T db pg_isready -U ${POSTGRES_USER:-homepage_app} -d ${POSTGRES_DB:-homepage} > /dev/null 2>&1; then
+  if docker compose -f docker-compose.prod.yml exec -T db pg_isready -U "${POSTGRES_USER:-homepage_app}" -d "${POSTGRES_DB:-homepage}" > /dev/null 2>&1; then
     break
   fi
   if [ "$i" -eq 30 ]; then
@@ -37,7 +40,7 @@ for i in $(seq 1 30); do
 done
 
 log "🔧 Ensuring TimescaleDB extension exists..."
-docker compose -f docker-compose.prod.yml exec -T db psql -U ${POSTGRES_USER:-homepage_app} -d ${POSTGRES_DB:-homepage} -c "CREATE EXTENSION IF NOT EXISTS timescaledb;" || true
+docker compose -f docker-compose.prod.yml exec -T db psql -U "${POSTGRES_USER:-homepage_app}" -d "${POSTGRES_DB:-homepage}" -c "CREATE EXTENSION IF NOT EXISTS timescaledb;" || true
 
 # Save the current tag for rollback
 PREVIOUS_TAG=$(docker compose -f docker-compose.prod.yml ps --format '{{.Image}}' 2>/dev/null | grep 'homepage-web' | head -1 | sed 's/.*://' || echo "")
@@ -52,20 +55,8 @@ log "🐋 Pulling new image: $IMAGE_TAG"
 docker compose -f docker-compose.prod.yml pull web
 
 log "📂 Running migrations..."
-# Repair: an earlier step here faked dashboard back to 0005 on every deploy, which
-# unrecorded 0006-0008 although their tables exist. Re-record them only in that
-# exact state (table present, 0006 unrecorded); otherwise this does nothing.
-if docker compose -f docker-compose.prod.yml run --rm web python manage.py shell -c "
-from django.db import connection
-from django.db.migrations.recorder import MigrationRecorder
-applied = MigrationRecorder(connection).applied_migrations()
-broken = 'dashboard_gridreading' in connection.introspection.table_names() and ('dashboard', '0006_gridreading_gridquarterhour') not in applied
-raise SystemExit(0 if broken else 1)
-"; then
-    log "🩹 Re-recording dashboard migrations 0006-0008 that already ran..."
-    docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate dashboard 0008_drop_visitor_page_views --fake
-fi
-if ! docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate; then
+# The same command runs twice in CI against TimescaleDB (ci.yml, "Migrations").
+if ! docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate_for_deploy; then
     log "❌ Migration failed. Aborting deployment to avoid downtime."
     exit 1
 fi

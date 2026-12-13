@@ -46,8 +46,8 @@ not parse on 3.13 or earlier.
 
 | Workflow | Trigger | What it does |
 |----------|---------|--------------|
-| `ci.yml` | pull request to `main` | Ruff, djLint, Mypy, Django checks, tests with coverage, stale-Tailwind check, production Compose validation |
-| `deploy.yml` | push to `main` | Ruff, Mypy, Django checks, tests with coverage, stale-Tailwind check (no djLint or Compose validation -- see AGENTS.md), then build → push to GHCR → deploy |
+| `ci.yml` | pull request to `main`; called by `deploy.yml` | Ruff, djLint, Mypy, Django checks, tests with coverage, stale-Tailwind check, production Compose validation, migrations against TimescaleDB (run twice, plus repair and reverse), shellcheck; on pull requests also a `Dockerfile.prod` build |
+| `deploy.yml` | push to `main` (not for docs-only changes) | the whole `ci.yml` gate, then build → push to GHCR → deploy → smoke test from outside |
 
 `main` deploys on push, so open a pull request and let `ci.yml` go green first.
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the equivalent commands to run
@@ -57,10 +57,11 @@ locally.
 
 Push to `main` triggers automatic deployment via GitHub Actions:
 
-1. Run Ruff, Mypy, Django deployment checks, and the automated test suite
+1. Run the `ci.yml` quality gate
 2. Build Docker image → push to GHCR (tagged by commit SHA)
 3. SCP deployment files to server (no git on server)
-4. Run `deploy.sh`: safe migrations → deploy → health check → auto-rollback on failure
+4. Run `deploy.sh`: `migrate_for_deploy` → deploy → health check → auto-rollback on failure
+5. Smoke-test the public site: `/health/`, `/grid/`, and a static stylesheet
 
 ### Manual Rollback
 

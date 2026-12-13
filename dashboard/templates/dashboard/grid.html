@@ -31,11 +31,12 @@
                         <path d="M 0 0 L 10 5 L 0 10 z" class="grid-map__arrowhead"></path>
                     </marker>
                 </defs>
+                {% include "dashboard/partials/grid_coastline.html" %}
                 <g data-grid-links></g>
                 <g data-grid-nodes></g>
             </svg>
             <figcaption id="grid-map-caption" class="grid-live__caption">
-                Schematic, not to scale. Each line is a cable between a Danish price area and a neighbour; the Great Belt link joins West (DK1) and East (DK2) Denmark.
+                Cable routes are drawn schematically. Each line is a cable between a Danish price area and a neighbour; the Great Belt link joins West (DK1) and East (DK2) Denmark.
             </figcaption>
         </figure>
 

@@ -21,17 +21,18 @@
   var clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Copenhagen' });
   var hourOnly = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Copenhagen' });
 
-  // Schematic positions, roughly geographic. Home areas are Danish.
-  // `label` places the name where no cable arrives: above, below, or inside the disc.
+  // Positions match the coastline drawn in dashboard/partials/grid_coastline.html.
+  // Great Britain lies off the map, so its node sits at the western edge of the North Sea.
+  // `label` places the name where no cable arrives: above, below, right, or inside the disc.
   var NODES = {
-    NO: { x: 215, y: 72, r: 26, name: 'Norway', label: 'above' },
-    SE: { x: 505, y: 112, r: 26, name: 'Sweden', label: 'above' },
-    GB: { x: 58, y: 290, r: 26, name: 'Great Britain', label: 'below' },
-    NL: { x: 100, y: 470, r: 26, name: 'Netherlands', label: 'below' },
-    DE: { x: 385, y: 480, r: 26, name: 'Germany', label: 'below' },
-    DK1: { x: 250, y: 290, r: 44, name: 'West Denmark', short: 'West', label: 'inside', home: true },
-    DK2: { x: 448, y: 318, r: 36, name: 'East Denmark', short: 'East', label: 'inside', home: true },
-    BH: { x: 586, y: 402, r: 20, name: 'Bornholm', label: 'below', home: true }
+    NO: { x: 222, y: 66, r: 26, name: 'Norway', label: 'above' },
+    SE: { x: 483, y: 174, r: 26, name: 'Sweden', label: 'above' },
+    GB: { x: 68, y: 270, r: 26, name: 'Great Britain', label: 'below' },
+    NL: { x: 134, y: 500, r: 26, name: 'Netherlands', label: 'right' },
+    DE: { x: 329, y: 478, r: 26, name: 'Germany', label: 'below' },
+    DK1: { x: 271, y: 262, r: 40, name: 'West Denmark', short: 'West', label: 'inside', home: true },
+    DK2: { x: 397, y: 322, r: 32, name: 'East Denmark', short: 'East', label: 'inside', home: true },
+    BH: { x: 539, y: 351, r: 20, name: 'Bornholm', label: 'below', home: true }
   };
   var NODE_CODES = { DK1: 'DK1', DK2: 'DK2', BH: 'BH' };
 
@@ -70,8 +71,14 @@
       var inside = node.label === 'inside';
       var code = svg('text', { x: node.x, y: node.y + (inside ? -2 : 5), class: 'grid-node__code' }, g);
       code.textContent = NODE_CODES[key] || key;
-      var labelY = inside ? node.y + 16 : node.label === 'above' ? node.y - node.r - 10 : node.y + node.r + 18;
-      var label = svg('text', { x: node.x, y: labelY, class: 'grid-node__name' + (inside ? ' grid-node__name--inside' : '') }, g);
+      var side = node.label === 'right';
+      var labelX = side ? node.x + node.r + 8 : node.x;
+      var labelY = inside ? node.y + 16 : side ? node.y + 5 : node.label === 'above' ? node.y - node.r - 10 : node.y + node.r + 18;
+      var label = svg('text', {
+        x: labelX,
+        y: labelY,
+        class: 'grid-node__name' + (inside ? ' grid-node__name--inside' : '') + (side ? ' grid-node__name--side' : '')
+      }, g);
       label.textContent = inside ? node.short : node.name;
     });
   }

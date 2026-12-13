@@ -1,7 +1,6 @@
 """Settings for the isolated automated test suite."""
 
 from .base import *  # noqa: F403
-from .base import MIDDLEWARE as BASE_MIDDLEWARE
 
 DATABASES = {
     "default": {
@@ -15,7 +14,6 @@ MIGRATION_MODULES = {
     "core": None,
     "dashboard": None,
     "showcase": None,
-    "visitors": None,
 }
 
 CACHES = {
@@ -32,6 +30,3 @@ CHANNEL_LAYERS = {
 
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 CELERY_TASK_ALWAYS_EAGER = True
-MIDDLEWARE = [
-    middleware for middleware in BASE_MIDDLEWARE if middleware != "visitors.middleware.VisitorTrackingMiddleware"
-]

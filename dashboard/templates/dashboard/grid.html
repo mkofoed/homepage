@@ -1,0 +1,149 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Denmark's power grid, live - {{ SITE_NAME }}{% endblock %}
+{% block meta_description %}A live view of the Danish power system: wind, solar and power-plant production, CO2 intensity and the flows to Norway, Sweden, Germany, the Netherlands and Great Britain, updated every minute.{% endblock %}
+
+{% block content %}
+<header class="page-intro">
+    <h1>Denmark's power grid, live.</h1>
+    <p>
+        Every minute, Energinet publishes what Denmark produces, what it trades with its neighbours and how much CO&#8322; it emits.
+        This page pulls that feed into TimescaleDB and pushes each new minute to your browser over a WebSocket.
+    </p>
+</header>
+
+<div class="grid-live" data-grid-live data-api-url="{% url 'grid_live_data' %}">
+    <p class="grid-live__status" data-grid-status aria-live="polite">
+        <span class="grid-live__pulse" aria-hidden="true"></span>
+        <span data-grid-status-text>
+            {% if grid_snapshot %}Latest reading from Energinet{% else %}Waiting for the first reading from Energinet. It arrives within a minute.{% endif %}
+        </span>
+    </p>
+
+    <div class="grid-live__layout">
+        <figure class="grid-live__map" aria-labelledby="grid-map-caption">
+            <svg viewBox="0 0 640 540" role="img" aria-labelledby="grid-map-title grid-map-desc" data-grid-map>
+                <title id="grid-map-title">Power flows between Denmark and its neighbours</title>
+                <desc id="grid-map-desc" data-grid-map-desc>Moving dots show the direction of each flow; thicker lines carry more power.</desc>
+                <defs>
+                    <marker id="grid-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
+                        <path d="M 0 0 L 10 5 L 0 10 z" class="grid-map__arrowhead"></path>
+                    </marker>
+                </defs>
+                <g data-grid-links></g>
+                <g data-grid-nodes></g>
+            </svg>
+            <figcaption id="grid-map-caption" class="grid-live__caption">
+                Schematic, not to scale. Each line is a cable between a Danish price area and a neighbour; the Great Belt link joins West (DK1) and East (DK2) Denmark.
+            </figcaption>
+        </figure>
+
+        <div class="grid-live__panel">
+            <dl class="grid-stats">
+                <div class="grid-stats__item grid-stats__item--lead">
+                    <dt>CO&#8322; intensity</dt>
+                    <dd><span data-grid-stat="co2">{{ grid_snapshot.co2_g_per_kwh|floatformat:"0g"|default:"–" }}</span><small>g/kWh</small></dd>
+                </div>
+                <div class="grid-stats__item">
+                    <dt>Wind and solar</dt>
+                    <dd><span data-grid-stat="renewable">{{ grid_snapshot.renewable_share_pct|floatformat:"0"|default:"–" }}</span><small>% of production</small></dd>
+                </div>
+                <div class="grid-stats__item">
+                    <dt>Production</dt>
+                    <dd><span data-grid-stat="production">{{ grid_snapshot.total_production_mw|floatformat:"0g"|default:"–" }}</span><small>MW</small></dd>
+                </div>
+                <div class="grid-stats__item">
+                    <dt>Consumption</dt>
+                    <dd><span data-grid-stat="consumption">{{ grid_snapshot.consumption_mw|floatformat:"0g"|default:"–" }}</span><small>MW</small></dd>
+                </div>
+                <div class="grid-stats__item">
+                    <dt data-grid-stat-label="net">Net exchange</dt>
+                    <dd><span data-grid-stat="net">{{ grid_snapshot.net_import_mw|floatformat:"0g"|default:"–" }}</span><small>MW</small></dd>
+                </div>
+            </dl>
+
+            <div class="grid-mix">
+                <h2 class="grid-mix__title">Production right now</h2>
+                <div class="grid-mix__bar" data-grid-mix-bar aria-hidden="true">
+                    <span class="grid-mix__seg grid-mix__seg--offshore" data-grid-seg="offshore_wind"></span>
+                    <span class="grid-mix__seg grid-mix__seg--onshore" data-grid-seg="onshore_wind"></span>
+                    <span class="grid-mix__seg grid-mix__seg--solar" data-grid-seg="solar"></span>
+                    <span class="grid-mix__seg grid-mix__seg--large" data-grid-seg="plants_large"></span>
+                    <span class="grid-mix__seg grid-mix__seg--small" data-grid-seg="plants_small"></span>
+                </div>
+                <ul class="grid-mix__legend">
+                    <li><span class="grid-swatch grid-swatch--offshore" aria-hidden="true"></span>Offshore wind <b data-grid-mix="offshore_wind">{{ grid_snapshot.production.offshore_wind|floatformat:"0g"|default:"–" }}</b></li>
+                    <li><span class="grid-swatch grid-swatch--onshore" aria-hidden="true"></span>Onshore wind <b data-grid-mix="onshore_wind">{{ grid_snapshot.production.onshore_wind|floatformat:"0g"|default:"–" }}</b></li>
+                    <li><span class="grid-swatch grid-swatch--solar" aria-hidden="true"></span>Solar <b data-grid-mix="solar">{{ grid_snapshot.production.solar|floatformat:"0g"|default:"–" }}</b></li>
+                    <li><span class="grid-swatch grid-swatch--large" aria-hidden="true"></span>Large plants <b data-grid-mix="plants_large">{{ grid_snapshot.production.plants_large|floatformat:"0g"|default:"–" }}</b></li>
+                    <li><span class="grid-swatch grid-swatch--small" aria-hidden="true"></span>Local plants <b data-grid-mix="plants_small">{{ grid_snapshot.production.plants_small|floatformat:"0g"|default:"–" }}</b></li>
+                </ul>
+                <p class="grid-mix__note">MW. Large plants are 100 MW and up; local plants are mostly combined heat and power.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="section" aria-labelledby="grid-history-heading">
+    <div class="section__head">
+        <h2 id="grid-history-heading">The last 24 hours</h2>
+        <p>Fifteen-minute averages from a TimescaleDB continuous aggregate. Hover or tap a chart to read a point.</p>
+    </div>
+    <div class="grid-charts">
+        <figure class="grid-chart">
+            <figcaption class="grid-chart__title">Production by source <span>MW</span></figcaption>
+            <div class="grid-chart__body" data-grid-chart="production"></div>
+            <ul class="grid-chart__legend" aria-hidden="true">
+                <li><span class="grid-swatch grid-swatch--wind"></span>Wind</li>
+                <li><span class="grid-swatch grid-swatch--solar"></span>Solar</li>
+                <li><span class="grid-swatch grid-swatch--large"></span>Power plants</li>
+            </ul>
+        </figure>
+        <figure class="grid-chart">
+            <figcaption class="grid-chart__title">CO&#8322; intensity <span>g/kWh</span></figcaption>
+            <div class="grid-chart__body" data-grid-chart="co2"></div>
+        </figure>
+    </div>
+</section>
+
+<section class="section" aria-labelledby="grid-pipeline-heading">
+    <div class="section__head">
+        <h2 id="grid-pipeline-heading">From Energinet to your screen</h2>
+        <p>A small time-series pipeline, built and verified with coding agents.</p>
+    </div>
+    <ol class="method method--plain">
+        <li class="method__step">
+            <h3>Poll</h3>
+            <p>Celery beat fetches the newest minutes every minute. Upserts on the timestamp make reruns and Energinet's revisions safe.</p>
+            <span class="method__who">Celery, httpx</span>
+        </li>
+        <li class="method__step">
+            <h3>Store</h3>
+            <p>Rows land in a hypertable with one-day chunks. Chunks older than two days are compressed; raw minutes are dropped after 30 days.</p>
+            <span class="method__who">TimescaleDB hypertable</span>
+        </li>
+        <li class="method__step">
+            <h3>Aggregate</h3>
+            <p>A continuous aggregate keeps 15-minute averages for 400 days. Real-time aggregation fills in the newest buckets from raw rows.</p>
+            <span class="method__who">Continuous aggregate</span>
+        </li>
+        <li class="method__step">
+            <h3>Push</h3>
+            <p>Each new minute goes to every open page through Django Channels and Redis. Without a WebSocket, the page polls instead.</p>
+            <span class="method__who">Channels, WebSocket</span>
+        </li>
+    </ol>
+    <p class="grid-live__source">
+        Data: <a href="https://www.energidataservice.dk/tso-electricity/PowerSystemRightNow" target="_blank" rel="noopener noreferrer">Energi Data Service, PowerSystemRightNow<span class="sr-only"> (opens in new tab)</span></a>, published by Energinet.
+        CO&#8322; is Energinet's estimate for Danish production.
+    </p>
+</section>
+
+{{ grid_snapshot|json_script:"grid-snapshot" }}
+{{ grid_history|json_script:"grid-history" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/grid-live.js' %}" defer></script>
+{% endblock %}

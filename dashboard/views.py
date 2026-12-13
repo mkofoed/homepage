@@ -2,7 +2,7 @@ import json
 from dataclasses import asdict
 from datetime import datetime as dt
 
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 
@@ -23,6 +23,24 @@ def _parse_offset(raw: str | None, range_param: str) -> int:
     except ValueError:
         return 0
     return max(-MAX_PAST_OFFSET[range_param], min(offset, MAX_FUTURE_OFFSET))
+
+
+def grid_live(request: HttpRequest) -> HttpResponse:
+    """Live view of the Danish power system; JS takes over from the server-rendered state."""
+    from dashboard.services.grid import get_grid_history, get_grid_snapshot
+
+    return render(
+        request,
+        "dashboard/grid.html",
+        {"grid_snapshot": get_grid_snapshot(), "grid_history": get_grid_history()},
+    )
+
+
+def grid_live_data(request: HttpRequest) -> JsonResponse:
+    """JSON fallback for clients without a WebSocket, and the 24-hour history refresh."""
+    from dashboard.services.grid import get_grid_history, get_grid_snapshot
+
+    return JsonResponse({"snapshot": get_grid_snapshot(), "history": get_grid_history()})
 
 
 def dashboard_home(request: HttpRequest) -> HttpResponse:

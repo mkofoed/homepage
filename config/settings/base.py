@@ -74,7 +74,6 @@ INSTALLED_APPS = [
     "blog",
     "showcase",
     "dashboard",
-    "visitors",
     "channels",
     # Enhancements
     "django_htmx",
@@ -85,7 +84,6 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
-    "visitors.middleware.VisitorTrackingMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -234,7 +232,6 @@ LOGGING = {
         },
         "core": {"handlers": ["console"], "level": "DEBUG", "propagate": False},
         "dashboard": {"handlers": ["console"], "level": "DEBUG", "propagate": False},
-        "visitors": {"handlers": ["console"], "level": "INFO", "propagate": False},
         "blog": {"handlers": ["console"], "level": "INFO", "propagate": False},
     },
 }
@@ -294,8 +291,6 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
 
-GEOIP_PATH = config("GEOIP_PATH", default="/geoip")
-
 CELERY_BEAT_SCHEDULE = {
     "poll_energinet_prices_hourly": {
         "task": "dashboard.tasks.poll_energinet_prices_task",
@@ -305,5 +300,11 @@ CELERY_BEAT_SCHEDULE = {
     "broadcast_current_price_quarterly": {
         "task": "dashboard.tasks.broadcast_current_price",
         "schedule": crontab(minute="0,15,30,45"),
+    },
+    "poll_power_grid_every_minute": {
+        "task": "dashboard.tasks.poll_power_grid",
+        "schedule": crontab(),
+        # A run that waited a full minute in the queue is superseded by the next one.
+        "options": {"expires": 55},
     },
 }

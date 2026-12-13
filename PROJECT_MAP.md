@@ -7,18 +7,18 @@ the source of truth.
 
 ### `core/`
 
-- `views.py`: homepage, architecture, visitor map, health, metrics, and
-  request-lifecycle endpoints.
-- `consumers.py`: presence, electricity-price, and request-lifecycle WebSocket
-  consumers.
+- `views.py`: homepage, architecture, health, metrics, and request-lifecycle
+  endpoints. `/visitors/` permanently redirects to the live grid.
+- `consumers.py`: presence, electricity-price, live-grid, and
+  request-lifecycle WebSocket consumers.
 - `tasks.py`: bounded Celery work for the request-lifecycle demonstration.
 - `services/github_service.py`: cached GitHub API integration.
 - `services/system_metrics.py`: database and host metrics.
 - `services/request_lifecycle.py`: cache probe, rate-limit hashing, and
   Channels progress publishing.
 - `templates/core/base.html`: shared base template extended by public pages.
-- `templates/core/`: homepage, about, architecture, API playground, visitor
-  map, dashboard, and partial templates.
+- `templates/core/`: homepage, about, architecture, API playground, and
+  partial templates.
 - `templates/registration/`: authentication templates.
 
 ### `blog/`
@@ -33,15 +33,20 @@ the source of truth.
 
 ### `dashboard/`
 
-- `models.py`: the `SpotPrice` hypertable model and unmanaged read-only
-  TimescaleDB continuous-aggregate models.
-- `views.py` and `urls.py`: dashboard shell and HTMX chart/hero fragments.
+- `models.py`: the `SpotPrice` and `GridReading` hypertable models and
+  unmanaged read-only TimescaleDB continuous-aggregate models.
+- `views.py` and `urls.py`: dashboard shell and HTMX chart/hero fragments. The
+  live-grid page (`/grid/`) and its JSON fallback (`/api/grid/live/`) are
+  routed from `config/urls.py`.
+- `services/grid.py`: PowerSystemRightNow ingestion (one-minute upserts with
+  catch-up after downtime), the live snapshot, and the 24-hour history.
 - `services/energinet.py`: timeout-bounded Energi Data Service ingestion and
   idempotent DK1/DK2 upserts.
 - `services/current_price.py`: current-price, comparison, and cache logic.
 - `services/price_chart.py`: UTC/Copenhagen period handling, Danish tariffs,
   and chart series.
-- `tasks.py`: scheduled ingestion and WebSocket price broadcasts.
+- `tasks.py`: scheduled ingestion, WebSocket price broadcasts, and the
+  every-minute grid poll that pushes to `ws/grid/`.
 - `migrations/`: Django schema plus TimescaleDB hypertable, compression,
   policy, and continuous-aggregate SQL.
 - `management/commands/`: price polling and historical backfills.
@@ -53,23 +58,13 @@ the source of truth.
 - `services/algorithms.py` and `services/content.py`: endpoint-independent
   demonstration logic.
 
-### `visitors/`
-
-- `middleware.py`: filters eligible page views and queues processing using the
-  direct proxy address.
-- `services/geoip.py`: local MaxMind lookup and daily salted IP hashing.
-- `services/stats.py`: cached, k-anonymous aggregates behind the public visitor
-  map page and its GeoJSON endpoint.
-- `tasks.py`: background GeoIP lookup and page-view persistence.
-- `models.py`: approximate location, hashed visitor, path, and device data.
-
 ## Configuration
 
 - `config/settings/base.py`: shared Django, Redis, Channels, DRF, logging,
   Sentry, Celery, and beat configuration.
 - `config/settings/development.py`: local debug behavior.
 - `config/settings/test.py`: in-memory SQLite/cache/channel layer with
-  migrations and visitor middleware disabled.
+  migrations disabled.
 - `config/settings/production.py`: HTTPS, cookies, HSTS, WhiteNoise, and JSON
   logging.
 - `config/urls.py`: root HTTP routes, OpenAPI schema, and Swagger UI.
@@ -88,12 +83,13 @@ the source of truth.
 - `static/css/tailwind.css`: generated, committed Tailwind output.
 - `static/js/site.js`: navigation menus, theme toggle, hero session-log reveal.
 - `static/js/request-lifecycle.js`: request-lifecycle WebSocket/fetch client.
+- `static/js/grid-live.js`: live-grid flow map, 24-hour SVG charts, and
+  WebSocket client with polling fallback.
 
 ## Infrastructure
 
 - `Dockerfile`: local development image with locked development dependencies.
-- `Dockerfile.prod`: multi-stage runtime image, Tailwind build, and optional
-  GeoLite2 database fetch.
+- `Dockerfile.prod`: multi-stage runtime image and Tailwind build.
 - `docker-compose.yml`: local web, PostgreSQL/TimescaleDB, Redis, worker, and
   beat services.
 - `docker-compose.prod.yml`: production networks, persistent volumes,

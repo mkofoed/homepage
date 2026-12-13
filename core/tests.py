@@ -1,5 +1,4 @@
 import json
-from datetime import timedelta
 from unittest.mock import patch
 
 from asgiref.testing import ApplicationCommunicator
@@ -8,11 +7,9 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
-from django.utils import timezone
 
 from blog.models import Post
 from config.ws_routing import websocket_urlpatterns
-from visitors.models import PageView
 
 
 class HomeViewTests(TestCase):
@@ -41,69 +38,6 @@ class HealthCheckTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["status"], "unhealthy")
         mock_health_check.assert_called_once()
-
-
-class VisitorMapDataTests(TestCase):
-    def setUp(self) -> None:
-        cache.clear()
-
-    def tearDown(self) -> None:
-        cache.clear()
-
-    def test_map_hides_individual_locations_and_rounds_visible_coordinates(self) -> None:
-        timestamp = timezone.now()
-        for index in range(3):
-            PageView.objects.create(
-                timestamp=timestamp + timedelta(microseconds=index),
-                ip_hash=f"visitor-{index}",
-                country_code="DK",
-                country_name="Denmark",
-                city="Copenhagen",
-                latitude=55.6761,
-                longitude=12.5683,
-                path="/",
-            )
-
-        response = self.client.get(reverse("visitor_map_data"))
-
-        self.assertEqual(response.status_code, 200)
-        feature = response.json()["features"][0]
-        self.assertEqual(feature["geometry"]["coordinates"], [12.6, 55.7])
-        self.assertNotIn("city", feature["properties"])
-
-    def test_map_data_is_served_from_cache_on_repeat_requests(self) -> None:
-        self.client.get(reverse("visitor_map_data"))
-
-        with self.assertNumQueries(0):
-            response = self.client.get(reverse("visitor_map_data"))
-
-        self.assertEqual(response.json(), {"type": "FeatureCollection", "features": []})
-
-    def test_visitor_page_uses_the_keyless_openfreemap_basemap(self) -> None:
-        """CARTO watermarks keyless tiles since September 2026; OpenFreeMap needs no key."""
-        response = self.client.get(reverse("visitor_map"))
-
-        self.assertContains(response, "https://tiles.openfreemap.org/styles/dark")
-        self.assertNotContains(response, "basemaps.cartocdn.com")
-
-    def test_visitor_page_renders_cached_summary(self) -> None:
-        PageView.objects.create(
-            timestamp=timezone.now(),
-            ip_hash="visitor",
-            country_code="DK",
-            country_name="Denmark",
-            latitude=55.6761,
-            longitude=12.5683,
-            path="/",
-        )
-
-        first = self.client.get(reverse("visitor_map"))
-        with self.assertNumQueries(0):
-            second = self.client.get(reverse("visitor_map"))
-
-        self.assertEqual(first.status_code, 200)
-        self.assertEqual(second.context["total_views"], 1)
-        self.assertEqual(second.context["top_countries"][0]["country_code"], "DK")
 
 
 class RequestLifecycleTests(TestCase):
@@ -216,3 +150,38 @@ class PresenceConsumerTests(SimpleTestCase):
 
         with self.assertRaises(ValueError):
             await communicator.wait()
+
+
+class GridLiveConsumerTests(TestCase):
+    """ws/grid/ sends the current snapshot on connect and relays each pushed minute."""
+
+    SNAPSHOT = {"timestamp": "2026-12-13T13:00:00+00:00", "co2_g_per_kwh": 150.0}
+
+    async def test_connect_sends_the_current_snapshot_and_relays_updates(self) -> None:
+        from channels.layers import get_channel_layer
+
+        from dashboard.services.grid import GRID_GROUP
+
+        scope = {"type": "websocket", "path": "/ws/grid/", "headers": [], "query_string": b"", "subprotocols": []}
+        with patch("dashboard.services.grid.get_grid_snapshot", return_value=self.SNAPSHOT):
+            communicator = ApplicationCommunicator(URLRouter(websocket_urlpatterns), scope)
+            await communicator.send_input({"type": "websocket.connect"})
+            self.assertEqual((await communicator.receive_output())["type"], "websocket.accept")
+            first = json.loads((await communicator.receive_output())["text"])
+
+        self.assertEqual(first, {"type": "grid_update", "snapshot": self.SNAPSHOT})
+
+        update = {"timestamp": "2026-12-13T13:01:00+00:00", "co2_g_per_kwh": 149.0}
+        await get_channel_layer().group_send(GRID_GROUP, {"type": "grid.update", "snapshot": update})
+        relayed = json.loads((await communicator.receive_output())["text"])
+        self.assertEqual(relayed["snapshot"], update)
+
+        await communicator.send_input({"type": "websocket.disconnect", "code": 1000})
+        await communicator.wait()
+
+
+class VisitorMapRedirectTests(SimpleTestCase):
+    def test_the_retired_visitor_map_redirects_to_the_live_grid(self) -> None:
+        response = self.client.get("/visitors/")
+
+        self.assertRedirects(response, reverse("grid_live"), status_code=301, fetch_redirect_response=False)

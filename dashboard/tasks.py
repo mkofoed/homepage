@@ -56,3 +56,28 @@ def broadcast_current_price() -> None:
 
         asyncio.run(channel_layer.group_send("price_ticker", message))
         logger.info("price_broadcast", area=area, price=str(ctx.current_price))
+
+
+@shared_task(ignore_result=True, soft_time_limit=40, time_limit=50)
+def poll_power_grid() -> None:
+    """
+    Fetch the latest minute of the Danish power system and push it to live clients.
+
+    Runs every minute. It does not retry: the next run fetches an overlapping window,
+    so a failed minute is filled in automatically.
+    """
+    import asyncio
+
+    from channels.layers import get_channel_layer
+
+    from dashboard.services.grid import GRID_GROUP, fetch_grid_readings, get_grid_snapshot
+
+    if fetch_grid_readings() == 0:
+        return
+
+    snapshot = get_grid_snapshot()
+    if snapshot is None:
+        return
+
+    channel_layer = get_channel_layer()
+    asyncio.run(channel_layer.group_send(GRID_GROUP, {"type": "grid.update", "snapshot": snapshot}))

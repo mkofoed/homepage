@@ -24,7 +24,6 @@ dependencies = [
     "redis>=7.2.1",
     "pendulum>=3.0.0",
     "structlog>=25.0.0",
-    "maxminddb>=2.8.2",
 ]
 
 [project.optional-dependencies]
@@ -87,7 +86,7 @@ ignore = [
 "*/tests.py" = ["S101", "S105", "S106", "S311"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["core", "blog", "showcase", "config", "dashboard", "visitors"]
+known-first-party = ["core", "blog", "showcase", "config", "dashboard"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "parents"
@@ -119,7 +118,7 @@ exclude = "node_modules,staticfiles,static"
 ignore = "H006,H013,H021,H023,H029,H030,H031,T002"
 
 [tool.coverage.run]
-source = ["core", "blog", "dashboard", "showcase", "visitors"]
+source = ["core", "blog", "dashboard", "showcase"]
 omit = [
     "*/migrations/*",
     "*/tests.py",

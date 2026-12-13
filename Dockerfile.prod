@@ -34,23 +34,6 @@ COPY . .
 RUN npm ci --include=dev && npm run build:css
 
 
-################
-# GEOIP FETCH  #
-################
-FROM python:3.14-slim@sha256:71b358f8bff55413f4a6b95af80acb07ab97b5636cd3b869f35c3680d31d1650 AS geoip
-
-RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
-RUN --mount=type=secret,id=maxmind_license_key,required=false \
-    mkdir -p /geoip && \
-    key="$(cat /run/secrets/maxmind_license_key 2>/dev/null || true)" && \
-    if [ -n "$key" ]; then \
-        curl -fsSL "https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=${key}&suffix=tar.gz" \
-        | tar -xz --strip-components=1 -C /geoip --wildcards '*.mmdb'; \
-    else \
-        echo "No MaxMind license key supplied; GeoIP lookups will be disabled."; \
-    fi
-
-
 #########
 # FINAL #
 #########
@@ -75,9 +58,8 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends libpq5 && \
     rm -rf /var/lib/apt/lists/*
 
-# Copy the locked runtime environment and the optional local GeoLite2 database.
+# Copy the locked runtime environment.
 COPY --from=builder /opt/venv /opt/venv
-COPY --from=geoip /geoip /geoip
 
 # copy project
 COPY --from=builder /usr/src/app $APP_HOME

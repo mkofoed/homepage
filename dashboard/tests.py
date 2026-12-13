@@ -25,7 +25,8 @@ from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
-from dashboard.models import PriceArea, SpotPrice
+from dashboard.models import GridReading, PriceArea, SpotPrice
+from dashboard.services import grid
 from dashboard.services.current_price import _total_price, get_current_price
 from dashboard.services.energinet import _parse_utc_timestamp, fetch_latest_spot_prices
 from dashboard.services.price_chart import (
@@ -471,3 +472,179 @@ class DashboardViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["active_range"], "day")
+
+
+def _grid_record(minute: str, **overrides: float | None) -> dict:
+    """One PowerSystemRightNow record, shaped like Energinet's live response."""
+    record: dict = {
+        "Minutes1UTC": minute,
+        "Minutes1DK": minute,
+        "CO2Emission": 150.0,
+        "ProductionGe100MW": 1300.0,
+        "ProductionLt100MW": 700.0,
+        "SolarPower": 200.0,
+        "OffshoreWindPower": 1500.0,
+        "OnshoreWindPower": 700.0,
+        "Exchange_Sum": 1100.0,
+        "Exchange_DK1_DE": 1000.0,
+        "Exchange_DK1_NL": 700.0,
+        "Exchange_DK1_GB": -200.0,
+        "Exchange_DK1_NO": -1100.0,
+        "Exchange_DK1_SE": -200.0,
+        "Exchange_DK1_DK2": -100.0,
+        "Exchange_DK2_DE": 1000.0,
+        "Exchange_DK2_SE": -100.0,
+        "Exchange_Bornholm_SE": 0.0,
+    }
+    record.update(overrides)
+    return record
+
+
+class GridIngestionTests(TestCase):
+    """PowerSystemRightNow ingestion must be idempotent and must fail closed."""
+
+    def setUp(self) -> None:
+        cache.clear()
+
+    def tearDown(self) -> None:
+        cache.clear()
+
+    def _response(self, records: list[dict]) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={"records": records},
+            request=httpx.Request("GET", "https://api.energidataservice.dk/"),
+        )
+
+    @patch("httpx.Client.get")
+    def test_refetching_a_minute_updates_it_instead_of_duplicating(self, mock_get) -> None:
+        """Energinet revises its CO2 estimate; the overlapping poll window must absorb that."""
+        mock_get.return_value = self._response([_grid_record("2026-12-13T12:00:00")])
+        grid.fetch_grid_readings()
+
+        mock_get.return_value = self._response(
+            [_grid_record("2026-12-13T12:00:00", CO2Emission=140.0), _grid_record("2026-12-13T12:01:00")]
+        )
+        written = grid.fetch_grid_readings()
+
+        self.assertEqual(written, 2)
+        self.assertEqual(GridReading.objects.count(), 2)
+        reading = GridReading.objects.get(timestamp=datetime(2026, 12, 13, 12, 0, tzinfo=UTC))
+        self.assertEqual(reading.co2_g_per_kwh, 140.0)
+        self.assertEqual(reading.exchange_dk1_dk2_mw, -100.0)
+
+    @patch("httpx.Client.get")
+    def test_unusable_records_are_skipped(self, mock_get) -> None:
+        empty = dict.fromkeys(grid.FIELD_MAP)
+        mock_get.return_value = self._response(
+            [
+                _grid_record("not a timestamp"),
+                {"Minutes1UTC": "2026-12-13T12:02:00", **empty},
+                _grid_record("2026-12-13T12:03:00", SolarPower=None),
+            ]
+        )
+
+        self.assertEqual(grid.fetch_grid_readings(), 1)
+        self.assertIsNone(GridReading.objects.get().solar_mw)
+
+    @patch("httpx.Client.get", side_effect=httpx.ConnectTimeout("timed out"))
+    def test_a_failed_request_writes_nothing(self, mock_get) -> None:
+        self.assertEqual(grid.fetch_grid_readings(), 0)
+        self.assertEqual(GridReading.objects.count(), 0)
+
+    @patch("httpx.Client.get")
+    def test_ingestion_invalidates_the_cached_snapshot(self, mock_get) -> None:
+        now = datetime(2026, 12, 13, 12, 5, tzinfo=UTC)
+        mock_get.return_value = self._response([_grid_record("2026-12-13T12:00:00")])
+        grid.fetch_grid_readings(now=now)
+        first = grid.get_grid_snapshot(now)
+        assert first is not None
+        self.assertEqual(first["co2_g_per_kwh"], 150.0)
+
+        mock_get.return_value = self._response([_grid_record("2026-12-13T12:01:00", CO2Emission=99.0)])
+        grid.fetch_grid_readings(now=now)
+
+        second = grid.get_grid_snapshot(now)
+        assert second is not None
+        self.assertEqual(second["co2_g_per_kwh"], 99.0)
+
+    def test_lookback_backfills_a_day_when_empty_and_catches_up_after_a_gap(self) -> None:
+        now = datetime(2026, 12, 13, 12, 0, tzinfo=UTC)
+        self.assertEqual(grid._lookback_minutes(now), grid.MAX_LOOKBACK_MINUTES)
+
+        GridReading.objects.create(timestamp=now - timedelta(minutes=2))
+        self.assertEqual(grid._lookback_minutes(now), grid.DEFAULT_LOOKBACK_MINUTES)
+
+        GridReading.objects.all().delete()
+        GridReading.objects.create(timestamp=now - timedelta(hours=3))
+        self.assertEqual(grid._lookback_minutes(now), 185)
+
+
+class GridSnapshotTests(SimpleTestCase):
+    NOW = datetime(2026, 12, 13, 12, 3, tzinfo=UTC)
+
+    def _reading(self, **overrides: float | None) -> GridReading:
+        readings = grid.parse_records([_grid_record("2026-12-13T12:00:00", **overrides)])
+        return readings[0]
+
+    def test_net_import_sums_the_borders_but_not_the_great_belt(self) -> None:
+        """DK1<->DK2 is internal; Energinet's Exchange_Sum excludes it too."""
+        snapshot = grid.build_snapshot(self._reading(), self.NOW)
+
+        self.assertEqual(snapshot["net_import_mw"], 1100.0)
+
+    def test_consumption_is_production_plus_net_import(self) -> None:
+        snapshot = grid.build_snapshot(self._reading(), self.NOW)
+
+        self.assertEqual(snapshot["total_production_mw"], 4400.0)
+        self.assertEqual(snapshot["consumption_mw"], 5500.0)
+
+    def test_net_export_lowers_consumption(self) -> None:
+        snapshot = grid.build_snapshot(self._reading(Exchange_DK1_DE=-1000.0, Exchange_DK2_DE=-1000.0), self.NOW)
+
+        self.assertEqual(snapshot["net_import_mw"], -2900.0)
+        self.assertEqual(snapshot["consumption_mw"], 1500.0)
+
+    def test_renewable_share_counts_wind_and_solar(self) -> None:
+        snapshot = grid.build_snapshot(self._reading(), self.NOW)
+
+        self.assertEqual(snapshot["renewable_share_pct"], 54.5)
+
+    def test_flows_keep_energinets_sign_and_include_the_great_belt(self) -> None:
+        flows = {flow["id"]: flow for flow in grid.build_snapshot(self._reading(), self.NOW)["flows"]}
+
+        self.assertEqual(flows["dk1-de"], {"id": "dk1-de", "area": "DK1", "neighbour": "DE", "mw": 1000.0})
+        self.assertEqual(flows["dk1-no"]["mw"], -1100.0)
+        self.assertEqual(flows["dk1-dk2"]["neighbour"], "DK2")
+        self.assertEqual(len(flows), 9)
+
+    def test_a_reading_older_than_ten_minutes_is_marked_stale(self) -> None:
+        reading = self._reading()
+
+        self.assertFalse(grid.build_snapshot(reading, self.NOW)["stale"])
+        self.assertTrue(grid.build_snapshot(reading, self.NOW + timedelta(minutes=10))["stale"])
+
+
+class GridLiveViewTests(TestCase):
+    def setUp(self) -> None:
+        cache.clear()
+
+    def tearDown(self) -> None:
+        cache.clear()
+
+    @patch("dashboard.services.grid.get_grid_history", return_value=[])
+    def test_page_renders_before_the_first_reading(self, mock_history) -> None:
+        response = self.client.get(reverse("grid_live"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Waiting for the first reading from Energinet")
+        self.assertContains(response, 'id="grid-snapshot"')
+
+    @patch("dashboard.services.grid.get_grid_history", return_value=[{"t": "2026-12-13T12:00:00+00:00", "co2": 150.0}])
+    def test_live_data_endpoint_returns_snapshot_and_history(self, mock_history) -> None:
+        GridReading.objects.bulk_create(grid.parse_records([_grid_record("2026-12-13T12:00:00")]))
+
+        payload = self.client.get(reverse("grid_live_data")).json()
+
+        self.assertEqual(payload["snapshot"]["co2_g_per_kwh"], 150.0)
+        self.assertEqual(payload["history"][0]["co2"], 150.0)

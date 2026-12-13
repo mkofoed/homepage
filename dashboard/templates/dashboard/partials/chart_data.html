@@ -24,8 +24,8 @@
     gap: var(--ds-space-4, 16px);
 }
 .summary-card {
-    background: var(--ds-surface, #111827);
-    border: 1px solid var(--ds-border, #1e2d40);
+    background: var(--ds-surface);
+    border: 1px solid var(--ds-border);
     border-radius: var(--ds-radius-lg, 12px);
     padding: var(--ds-space-4, 16px) var(--ds-space-5, 24px);
     text-align: center;
@@ -36,22 +36,22 @@
     font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--ds-text-muted, #64748b);
+    color: var(--ds-text-muted);
     margin-bottom: 4px;
 }
 .summary-card__price {
     font-family: var(--ds-font-code, 'JetBrains Mono', monospace);
     font-size: 1.5rem;
     font-weight: 700;
-    color: var(--ds-text-primary, #f1f5f9);
+    color: var(--ds-text-primary);
 }
 .summary-card__sub {
     font-size: 0.75rem;
-    color: var(--ds-text-muted, #64748b);
+    color: var(--ds-text-muted);
     margin-top: 2px;
 }
-.summary-card--low .summary-card__price { color: var(--ds-success, #10b981); }
-.summary-card--high .summary-card__price { color: var(--ds-danger, #ef4444); }
+.summary-card--low .summary-card__price { color: var(--ds-success); }
+.summary-card--high .summary-card__price { color: var(--ds-danger); }
 
 @media (max-width: 640px) {
     .summary-cards { grid-template-columns: repeat(3, 1fr); gap: 8px; }

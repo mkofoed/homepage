@@ -6,15 +6,16 @@
 {% block content %}
 <style>
     #visitor-map {
-        height: 520px;
+        height: min(520px, 62vh);
+        min-height: 320px;
         border-radius: 12px;
-        border: 1px solid rgba(34,211,238,0.15);
+        border: 1px solid color-mix(in srgb, var(--ds-accent) 15%, transparent);
         overflow: hidden;
-        background: #0a0e17;
+        background: var(--ds-bg);
     }
     .stat-card {
-        background: #111827;
-        border: 1px solid rgba(34,211,238,0.12);
+        background: var(--ds-surface);
+        border: 1px solid color-mix(in srgb, var(--ds-accent) 12%, transparent);
         border-radius: 12px;
         padding: 1.25rem 1.5rem;
         text-align: center;
@@ -22,13 +23,13 @@
     .stat-card .stat-value {
         font-size: 2rem;
         font-weight: 700;
-        color: #22d3ee;
+        color: var(--ds-accent);
         font-family: 'JetBrains Mono', monospace;
         line-height: 1.1;
     }
     .stat-card .stat-label {
         font-size: 0.8rem;
-        color: #64748b;
+        color: var(--ds-text-muted);
         text-transform: uppercase;
         letter-spacing: 0.08em;
         margin-top: 0.3rem;
@@ -38,53 +39,59 @@
         align-items: center;
         gap: 0.75rem;
         padding: 0.5rem 0;
-        border-bottom: 1px solid rgba(255,255,255,0.04);
+        border-bottom: 1px solid color-mix(in srgb, var(--ds-text-primary) 4%, transparent);
     }
     .country-row:last-child { border-bottom: none; }
     .country-bar-bg {
         flex: 1;
         height: 4px;
-        background: rgba(255,255,255,0.06);
+        background: color-mix(in srgb, var(--ds-text-primary) 6%, transparent);
         border-radius: 2px;
         overflow: hidden;
     }
     .country-bar-fill {
         height: 100%;
-        background: linear-gradient(90deg, #22d3ee, #06b6d4);
+        background: linear-gradient(90deg, var(--ds-accent), var(--ds-accent-hover));
         border-radius: 2px;
         transition: width 1s cubic-bezier(0.22,1,0.36,1);
     }
     .section-title {
-        color: #f1f5f9;
+        color: var(--ds-text-primary);
         font-size: 1rem;
         font-weight: 700;
         margin-bottom: 1.25rem;
         display: flex;
         align-items: center;
         gap: 0.6rem;
-        border-left: 3px solid #22d3ee;
+        border-left: 3px solid var(--ds-accent);
         padding-left: 0.75rem;
     }
-    .section-title i { color: #22d3ee; }
+    .section-title i { color: var(--ds-accent); }
+    @media (max-width: 40rem) {
+        .stat-card { padding: 1rem 0.75rem; }
+        .stat-card .stat-value { font-size: 1.6rem; }
+        .stat-card .stat-label { font-size: 0.7rem; letter-spacing: 0.04em; }
+        .visitor-panel { padding: 1rem !important; }
+    }
     /* Leaflet popup dark style */
     .leaflet-popup-content-wrapper {
-        background: #111827 !important;
-        border: 1px solid rgba(34,211,238,0.25) !important;
+        background: var(--ds-surface) !important;
+        border: 1px solid color-mix(in srgb, var(--ds-accent) 25%, transparent) !important;
         border-radius: 8px !important;
         box-shadow: 0 8px 32px rgba(0,0,0,0.5) !important;
-        color: #f1f5f9 !important;
+        color: var(--ds-text-primary) !important;
     }
-    .leaflet-popup-tip { background: #111827 !important; }
+    .leaflet-popup-tip { background: var(--ds-surface) !important; }
     .leaflet-popup-content { margin: 10px 14px !important; }
 </style>
 
 <!-- Page Hero -->
 <div class="reveal" style="padding: 3rem 0 2rem; text-align: center;">
-    <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(34,211,238,0.08); border: 1px solid rgba(34,211,238,0.2); border-radius: 999px; padding: 0.35rem 1rem; font-size: 0.8rem; color: #22d3ee; margin-bottom: 1.25rem;">
+    <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: color-mix(in srgb, var(--ds-accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--ds-accent) 20%, transparent); border-radius: 999px; padding: 0.35rem 1rem; font-size: 0.8rem; color: var(--ds-accent); margin-bottom: 1.25rem;">
         <i class="bi bi-globe2"></i> Visitor Map
     </div>
-    <h1 class="font-bold" style="color: #f1f5f9; font-size: clamp(28px, 4vw, 52px);">Visitor Geography</h1>
-    <p style="color: #94a3b8; font-size: 1.1rem; max-width: 520px; margin: 0.75rem auto 0;">
+    <h1 class="font-bold" style="color: var(--ds-text-primary); font-size: clamp(28px, 4vw, 52px);">Visitor Geography</h1>
+    <p style="color: var(--ds-text-secondary); font-size: 1.1rem; max-width: 520px; margin: 0.75rem auto 0;">
         Privacy-preserving visitor trends with no cookies or third-party tracking. Locations are derived locally, rounded,
         and shown only when at least three visitors share the area.
     </p>
@@ -119,40 +126,40 @@
 </div>
 
 <!-- Map -->
-<div class="reveal" style="background: #111827; border: 1px solid rgba(34,211,238,0.12); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.75rem;">
+<div class="reveal visitor-panel" style="background: var(--ds-surface); border: 1px solid color-mix(in srgb, var(--ds-accent) 12%, transparent); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.75rem;">
     <div class="section-title"><i class="bi bi-map-fill"></i> Visitor Locations</div>
     <div id="visitor-map"></div>
-    <p style="color: #475569; font-size: 0.75rem; margin-top: 0.75rem; margin-bottom: 0;">
+    <p style="color: var(--ds-text-muted); font-size: 0.75rem; margin-top: 0.75rem; margin-bottom: 0;">
         <i class="bi bi-shield-check me-1"></i>IP addresses are hashed daily. Public points are rounded and require at least three visitors.
     </p>
 </div>
 
 <!-- Bottom: Top Countries + Device Split -->
-<div class="grid md:grid-cols-2 gap-6 reveal-stagger">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 reveal-stagger">
     <div >
-        <div style="background: #111827; border: 1px solid rgba(34,211,238,0.12); border-radius: 12px; padding: 1.5rem; height: 100%;">
+        <div class="visitor-panel" style="background: var(--ds-surface); border: 1px solid color-mix(in srgb, var(--ds-accent) 12%, transparent); border-radius: 12px; padding: 1.5rem; height: 100%;">
             <div class="section-title"><i class="bi bi-flag-fill"></i> Top Countries</div>
             {% if top_countries %}
                 {% with max_count=top_countries.0.count %}
                 {% for c in top_countries %}
                 <div class="country-row">
-                    <span style="font-size: 0.85rem; color: #94a3b8; width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    <span style="font-size: 0.85rem; color: var(--ds-text-secondary); width: 8.5rem; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                         {{ c.country_name }}
                     </span>
                     <div class="country-bar-bg">
                         <div class="country-bar-fill" style="width: {% widthratio c.count max_count 100 %}%"></div>
                     </div>
-                    <span style="font-size: 0.8rem; color: #22d3ee; font-family: 'JetBrains Mono', monospace; width: 32px; text-align: right;">{{ c.count }}</span>
+                    <span style="font-size: 0.8rem; color: var(--ds-accent); font-family: 'JetBrains Mono', monospace; width: 32px; text-align: right;">{{ c.count }}</span>
                 </div>
                 {% endfor %}
                 {% endwith %}
             {% else %}
-                <p style="color: #475569; font-size: 0.9rem;">No visitor data yet.</p>
+                <p style="color: var(--ds-text-muted); font-size: 0.9rem;">No visitor data yet.</p>
             {% endif %}
         </div>
     </div>
     <div >
-        <div style="background: #111827; border: 1px solid rgba(34,211,238,0.12); border-radius: 12px; padding: 1.5rem; height: 100%;">
+        <div class="visitor-panel" style="background: var(--ds-surface); border: 1px solid color-mix(in srgb, var(--ds-accent) 12%, transparent); border-radius: 12px; padding: 1.5rem; height: 100%;">
             <div class="section-title"><i class="bi bi-phone-fill"></i> Device Split</div>
             <canvas id="device-chart" height="200"></canvas>
         </div>
@@ -191,13 +198,13 @@
     }).addTo(map);
 
     L.control.attribution({ prefix: false })
-        .addAttribution('<a href="https://openfreemap.org" style="color:#22d3ee">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" style="color:#22d3ee">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" style="color:#22d3ee">OpenStreetMap</a>')
+        .addAttribution('<a href="https://openfreemap.org" style="color:var(--ds-accent)">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" style="color:var(--ds-accent)">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" style="color:var(--ds-accent)">OpenStreetMap</a>')
         .addTo(map);
 
     // Custom cyan marker
     const dotIcon = L.divIcon({
         className: '',
-        html: '<div style="width:10px;height:10px;background:#22d3ee;border-radius:50%;box-shadow:0 0 6px rgba(34,211,238,0.7);border:2px solid rgba(34,211,238,0.3);"></div>',
+        html: '<div style="width:10px;height:10px;background:var(--ds-accent);border-radius:50%;box-shadow:0 0 6px color-mix(in srgb, var(--ds-accent) 70%, transparent);border:2px solid color-mix(in srgb, var(--ds-accent) 30%, transparent);"></div>',
         iconSize: [10, 10],
         iconAnchor: [5, 5],
     });
@@ -208,7 +215,7 @@
             const count = cluster.getChildCount();
             const size = count > 50 ? 40 : count > 10 ? 32 : 24;
             return L.divIcon({
-                html: `<div style="width:${size}px;height:${size}px;background:rgba(34,211,238,0.15);border:1.5px solid rgba(34,211,238,0.5);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:${size > 30 ? 12 : 10}px;font-weight:700;color:#22d3ee;font-family:'JetBrains Mono',monospace;">${count}</div>`,
+                html: `<div style="width:${size}px;height:${size}px;background:color-mix(in srgb, var(--ds-accent) 15%, transparent);border:1.5px solid color-mix(in srgb, var(--ds-accent) 50%, transparent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:${size > 30 ? 12 : 10}px;font-weight:700;color:var(--ds-accent);font-family:'JetBrains Mono',monospace;">${count}</div>`,
                 className: '',
                 iconSize: [size, size],
                 iconAnchor: [size/2, size/2],
@@ -226,14 +233,14 @@
                 const popup = document.createElement('div');
                 popup.style.cssText = 'font-family:JetBrains Mono,monospace;font-size:0.8rem;';
                 const title = document.createElement('div');
-                title.style.cssText = 'color:#22d3ee;font-weight:700;';
+                title.style.cssText = 'color:var(--ds-accent);font-weight:700;';
                 title.textContent = 'Approximate area';
                 const countryName = document.createElement('div');
-                countryName.style.cssText = 'color:#94a3b8;';
+                countryName.style.cssText = 'color:var(--ds-text-secondary);';
                 countryName.textContent = country;
                 const visitorCount = document.createElement('div');
-                visitorCount.style.cssText = 'color:#64748b;margin-top:4px;';
-                visitorCount.textContent = `${count} view${count !== 1 ? 's' : ''}`;
+                visitorCount.style.cssText = 'color:var(--ds-text-muted);margin-top:4px;';
+                visitorCount.textContent = `${count} visitor${count !== 1 ? 's' : ''}`;
                 popup.append(title, countryName, visitorCount);
                 marker.bindPopup(popup);
                 clusters.addLayer(marker);
@@ -252,7 +259,15 @@
         if (el) el.querySelector('.stat-value').textContent = d.count;
     });
 
-    const ctx = document.getElementById('device-chart').getContext('2d');
+    const deviceCanvas = document.getElementById('device-chart');
+    if (!counts.length) {
+        const empty = document.createElement('p');
+        empty.style.cssText = 'color: var(--ds-text-muted); font-size: 0.9rem;';
+        empty.textContent = 'No visitor data yet.';
+        deviceCanvas.replaceWith(empty);
+        return;
+    }
+    const ctx = deviceCanvas.getContext('2d');
     new Chart(ctx, {
         type: 'doughnut',
         data: {

@@ -25,15 +25,15 @@
         <div class="flex-shrink-0 text-center text-md-end py-3 px-3" style="min-width: 140px;">
             <p class="ds-text-secondary mb-1" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">ift. i går</p>
             {% if price.trend_direction == 'up' %}
-                <span class="hero-card__trend" style="color: var(--ds-danger, #ef4444);">
+                <span class="hero-card__trend" style="color: var(--ds-danger);">
                     <i class="bi bi-arrow-up-right"></i> +{{ price.trend_pct }}%
                 </span>
             {% elif price.trend_direction == 'down' %}
-                <span class="hero-card__trend" style="color: var(--ds-success, #10b981);">
+                <span class="hero-card__trend" style="color: var(--ds-success);">
                     <i class="bi bi-arrow-down-right"></i> {{ price.trend_pct }}%
                 </span>
             {% elif price.trend_direction == 'flat' %}
-                <span class="hero-card__trend" style="color: var(--ds-accent, #22d3ee);">
+                <span class="hero-card__trend" style="color: var(--ds-accent);">
                     <i class="bi bi-arrow-right"></i> 0%
                 </span>
             {% else %}
@@ -49,32 +49,32 @@
 <style>
 .hero-card {
     position: relative;
-    background: var(--ds-surface, #1e293b);
-    border-left: 4px solid var(--ds-border, #334155);
+    background: var(--ds-surface, var(--ds-surface-elevated));
+    border-left: 4px solid var(--ds-border);
     transition: border-color 300ms ease, box-shadow 300ms ease;
     box-shadow: var(--ds-shadow-card, 0 4px 6px rgba(0,0,0,.3));
 }
 
 .hero-card--cheap {
-    border-color: var(--ds-success, #10b981);
+    border-color: var(--ds-success);
     box-shadow: 0 0 30px rgba(16, 185, 129, 0.25);
 }
 
 .hero-card--expensive {
-    border-color: var(--ds-danger, #ef4444);
+    border-color: var(--ds-danger);
     box-shadow: 0 0 30px rgba(239, 68, 68, 0.25);
 }
 
 .hero-card--neutral {
-    border-color: var(--ds-accent, #22d3ee);
-    box-shadow: 0 0 30px rgba(34, 211, 238, 0.25);
+    border-color: var(--ds-accent);
+    box-shadow: 0 0 30px color-mix(in srgb, var(--ds-accent) 25%, transparent);
 }
 
 .hero-card__stale-banner {
     font-size: 0.75rem;
-    color: var(--ds-text-muted, #64748b);
+    color: var(--ds-text-muted);
     padding: 0.25rem 1rem;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid color-mix(in srgb, var(--ds-text-primary) 5%, transparent);
 }
 
 .hero-card__price {
@@ -82,7 +82,7 @@
     font-size: 3.5rem;
     font-weight: 700;
     line-height: 1.1;
-    color: var(--ds-text-primary, #f1f5f9);
+    color: var(--ds-text-primary);
 }
 
 .hero-card--cheap .hero-card__price {
@@ -94,7 +94,7 @@
 }
 
 .hero-card--neutral .hero-card__price {
-    text-shadow: 0 0 40px rgba(34, 211, 238, 0.4);
+    text-shadow: 0 0 40px color-mix(in srgb, var(--ds-accent) 40%, transparent);
 }
 
 .hero-card__trend {

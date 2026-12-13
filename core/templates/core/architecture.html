@@ -5,45 +5,43 @@
 {% block content %}
 <style>
     .mermaid svg { background: transparent !important; }
-    .mermaid .cluster rect { fill: transparent !important; stroke: #334155 !important; }
-    /* Scrollable diagram hint on mobile */
-    @media (max-width: 768px) {
-        .diagram-scroll::after {
-            content: '← scroll →';
-            display: block;
-            text-align: center;
-            color: #475569;
-            font-size: 0.75rem;
-            margin-top: 0.5rem;
-            font-family: 'JetBrains Mono', monospace;
-        }
+    .mermaid .cluster rect { fill: transparent !important; stroke: var(--ds-border) !important; }
+    /* Wide screens: left-to-right diagram. Phones: the script flips it top-to-bottom. */
+    .diagram-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .diagram-inner .mermaid svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+    @media (min-width: 40rem) {
+        .diagram-inner { min-width: 620px; }
+        .diagram-inner .mermaid svg { width: 100%; max-width: none; }
+    }
+    @media (max-width: 40rem) {
+        .arch-card { padding: 1.25rem; }
     }
     .arch-card {
-        background: var(--ds-surface, #111827);
-        border: 1px solid rgba(34,211,238,0.12);
+        background: var(--ds-surface);
+        border: 1px solid color-mix(in srgb, var(--ds-accent) 12%, transparent);
         border-radius: 12px;
         padding: 1.75rem;
         margin-bottom: 1.75rem;
     }
     .arch-card-title {
-        color: #f1f5f9;
+        color: var(--ds-text-primary);
         font-size: 1rem;
         font-weight: 700;
         margin-bottom: 1.25rem;
         display: flex;
         align-items: center;
         gap: 0.6rem;
-        border-left: 3px solid #22d3ee;
+        border-left: 3px solid var(--ds-accent);
         padding-left: 0.75rem;
     }
-    .arch-card-title i { color: #22d3ee; }
+    .arch-card-title i { color: var(--ds-accent); }
     .stack-badge {
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
-        background: rgba(34,211,238,0.08);
-        border: 1px solid rgba(34,211,238,0.2);
-        color: #22d3ee;
+        background: color-mix(in srgb, var(--ds-accent) 8%, transparent);
+        border: 1px solid color-mix(in srgb, var(--ds-accent) 20%, transparent);
+        color: var(--ds-accent);
         padding: 0.3rem 0.75rem;
         border-radius: 6px;
         font-size: 0.8rem;
@@ -55,32 +53,32 @@
         align-items: flex-start;
         gap: 0.75rem;
         padding: 0.75rem 0;
-        border-bottom: 1px solid rgba(255,255,255,0.05);
+        border-bottom: 1px solid color-mix(in srgb, var(--ds-text-primary) 5%, transparent);
     }
     .feature-row:last-child { border-bottom: none; }
-    .feature-row i { color: #22d3ee; margin-top: 2px; flex-shrink: 0; }
+    .feature-row i { color: var(--ds-accent); margin-top: 2px; flex-shrink: 0; }
     .ai-tool-card {
-        background: #0a0e17;
-        border: 1px solid #1e2d40;
+        background: var(--ds-bg);
+        border: 1px solid var(--ds-border);
         border-radius: 8px;
         padding: 1rem;
         height: 100%;
         transition: border-color 150ms;
     }
-    .ai-tool-card:hover { border-color: rgba(34,211,238,0.35); }
+    .ai-tool-card:hover { border-color: color-mix(in srgb, var(--ds-accent) 35%, transparent); }
     .pipeline-step {
         display: flex;
         align-items: center;
         gap: 0.75rem;
         padding: 0.65rem 1rem;
         border-radius: 8px;
-        background: #0a0e17;
-        border: 1px solid #1e2d40;
+        background: var(--ds-bg);
+        border: 1px solid var(--ds-border);
         font-size: 0.875rem;
-        color: #e2e8f0;
+        color: var(--ds-text-primary);
     }
-    .pipeline-step i { color: #22d3ee; font-size: 1rem; }
-    .pipeline-arrow { color: #334155; text-align: center; font-size: 1.2rem; padding: 0.2rem 0; }
+    .pipeline-step i { color: var(--ds-accent); font-size: 1rem; }
+    .pipeline-arrow { color: var(--ds-border); text-align: center; font-size: 1.2rem; padding: 0.2rem 0; }
     .loading-spinner {
         width: 1rem;
         height: 1rem;
@@ -94,11 +92,11 @@
 
 <!-- Page Hero -->
 <div style="padding: 3rem 0 2rem; text-align: center;">
-    <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(34,211,238,0.08); border: 1px solid rgba(34,211,238,0.2); border-radius: 999px; padding: 0.35rem 1rem; font-size: 0.8rem; color: #22d3ee; margin-bottom: 1.25rem;">
+    <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: color-mix(in srgb, var(--ds-accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--ds-accent) 20%, transparent); border-radius: 999px; padding: 0.35rem 1rem; font-size: 0.8rem; color: var(--ds-accent); margin-bottom: 1.25rem;">
         <i class="bi bi-diagram-3-fill"></i> System Architecture
     </div>
-    <h1 class="fw-bold" style="color: #f1f5f9; font-size: clamp(28px, 4vw, 52px);">How This Site Is Built</h1>
-    <p style="color: #94a3b8; font-size: 1.1rem; max-width: 560px; margin: 0.75rem auto 0;">
+    <h1 class="fw-bold" style="color: var(--ds-text-primary); font-size: clamp(28px, 4vw, 52px);">How This Site Is Built</h1>
+    <p style="color: var(--ds-text-secondary); font-size: 1.1rem; max-width: 560px; margin: 0.75rem auto 0;">
         A full-stack Django application deployed on Hetzner, using AI-assisted practices from implementation through delivery and engineering review.
     </p>
 </div>
@@ -109,8 +107,8 @@
     <!-- System Architecture Diagram -->
     <div class="arch-card reveal">
         <div class="arch-card-title"><i class="bi bi-diagram-3-fill"></i> System Architecture</div>
-        <div style="overflow-x: auto; -webkit-overflow-scrolling: touch;" class="diagram-scroll">
-        <div style="min-width: 620px;">
+        <div class="diagram-scroll">
+        <div class="diagram-inner">
         <div class="mermaid">
             flowchart LR
             subgraph Internet["🌐 Internet"]
@@ -142,38 +140,39 @@
             style Celery fill:#1e3a5f,stroke:#1d4ed8,color:#93c5fd
         </div>
         </div>
+        </div>
     </div>
 
     <!-- AI Toolchain -->
     <div class="arch-card reveal">
         <div class="arch-card-title"><i class="bi bi-cpu-fill"></i> AI-Assisted Development</div>
-        <p style="color: #94a3b8; line-height: 1.7; margin-bottom: 1.25rem;">
+        <p style="color: var(--ds-text-secondary); line-height: 1.7; margin-bottom: 1.25rem;">
             This site uses AI-assisted workflows across discovery, implementation, review, testing, documentation, and delivery.
             Architecture decisions, trade-offs, and production changes are reviewed with engineering judgment.
         </p>
         <div class="grid md:grid-cols-3 gap-3 reveal-stagger">
             <div >
                 <div class="ai-tool-card">
-                    <div class="font-bold mb-1" style="color:#22d3ee; font-size:0.9rem;">
+                    <div class="font-bold mb-1" style="color:var(--ds-accent); font-size:0.9rem;">
                         <i class="bi bi-braces me-1"></i>Claude Code
                     </div>
-                    <p class="text-sm mb-0" style="color:#94a3b8;">Architecture, code review, and complex problem-solving in the terminal</p>
+                    <p class="text-sm mb-0" style="color:var(--ds-text-secondary);">Architecture, code review, and complex problem-solving in the terminal</p>
                 </div>
             </div>
             <div >
                 <div class="ai-tool-card">
-                    <div class="font-bold mb-1" style="color:#22d3ee; font-size:0.9rem;">
+                    <div class="font-bold mb-1" style="color:var(--ds-accent); font-size:0.9rem;">
                         <i class="bi bi-github me-1"></i>GitHub Copilot
                     </div>
-                    <p class="text-sm mb-0" style="color:#94a3b8;">In-editor assistance for Python, HTML, and CSS</p>
+                    <p class="text-sm mb-0" style="color:var(--ds-text-secondary);">In-editor assistance for Python, HTML, and CSS</p>
                 </div>
             </div>
             <div >
                 <div class="ai-tool-card">
-                    <div class="font-bold mb-1" style="color:#22d3ee; font-size:0.9rem;">
+                    <div class="font-bold mb-1" style="color:var(--ds-accent); font-size:0.9rem;">
                         <i class="bi bi-terminal-fill me-1"></i>OpenClaw agent
                     </div>
-                    <p class="text-sm mb-0" style="color:#94a3b8;">Persistent agent for QA, background tasks, and workflow integrations</p>
+                    <p class="text-sm mb-0" style="color:var(--ds-text-secondary);">Persistent agent for QA, background tasks, and workflow integrations</p>
                 </div>
             </div>
         </div>
@@ -184,7 +183,7 @@
         <div class="arch-card-title"><i class="bi bi-stack"></i> Tech Stack</div>
         <div class="grid md:grid-cols-2 gap-4 reveal-stagger">
             <div >
-                <div style="color:#64748b; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.75rem;">Backend</div>
+                <div style="color:var(--ds-text-muted); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.75rem;">Backend</div>
                 <div class="flex flex-wrap gap-2">
                     <span class="stack-badge"><i class="bi bi-filetype-py"></i> Python {{ PYTHON_VERSION }}</span>
                     <span class="stack-badge"><i class="bi bi-code-square"></i> Django {{ DJANGO_VERSION }}</span>
@@ -194,7 +193,7 @@
                 </div>
             </div>
             <div >
-                <div style="color:#64748b; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.75rem;">Data</div>
+                <div style="color:var(--ds-text-muted); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.75rem;">Data</div>
                 <div class="flex flex-wrap gap-2">
                     <span class="stack-badge"><i class="bi bi-database"></i> PostgreSQL 18</span>
                     <span class="stack-badge">TimescaleDB</span>
@@ -202,7 +201,7 @@
                 </div>
             </div>
             <div >
-                <div style="color:#64748b; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.75rem;">Infrastructure</div>
+                <div style="color:var(--ds-text-muted); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.75rem;">Infrastructure</div>
                 <div class="flex flex-wrap gap-2">
                     <span class="stack-badge"><i class="bi bi-boxes"></i> Docker Compose</span>
                     <span class="stack-badge">Nginx</span>
@@ -211,7 +210,7 @@
                 </div>
             </div>
             <div >
-                <div style="color:#64748b; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.75rem;">Frontend</div>
+                <div style="color:var(--ds-text-muted); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.75rem;">Frontend</div>
                 <div class="flex flex-wrap gap-2">
                     <span class="stack-badge">HTMX</span>
                     <span class="stack-badge">Tailwind CSS</span>
@@ -219,7 +218,7 @@
                 </div>
             </div>
             <div >
-                <div style="color:#64748b; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.75rem;">Tooling</div>
+                <div style="color:var(--ds-text-muted); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.75rem;">Tooling</div>
                 <div class="flex flex-wrap gap-2">
                     <span class="stack-badge">uv</span>
                     <span class="stack-badge">Sentry</span>
@@ -264,36 +263,36 @@
                 <div class="feature-row">
                     <i class="bi bi-check-circle-fill"></i>
                     <div>
-                        <div class="fw-bold" style="color:#f1f5f9; font-size:0.9rem;">Fast dependency management</div>
-                        <div class="small" style="color:#94a3b8;"><code>uv</code> for fast, reproducible Python dependency management</div>
+                        <div class="fw-bold" style="color:var(--ds-text-primary); font-size:0.9rem;">Fast dependency management</div>
+                        <div class="small" style="color:var(--ds-text-secondary);"><code>uv</code> for fast, reproducible Python dependency management</div>
                     </div>
                 </div>
                 <div class="feature-row">
                     <i class="bi bi-check-circle-fill"></i>
                     <div>
-                        <div class="fw-bold" style="color:#f1f5f9; font-size:0.9rem;">Automated deploys with rollback</div>
-                        <div class="small" style="color:#94a3b8;">GitHub Actions builds the image, then deploys it with migrations and health-check rollback</div>
+                        <div class="fw-bold" style="color:var(--ds-text-primary); font-size:0.9rem;">Automated deploys with rollback</div>
+                        <div class="small" style="color:var(--ds-text-secondary);">GitHub Actions builds the image, then deploys it with migrations and health-check rollback</div>
                     </div>
                 </div>
                 <div class="feature-row">
                     <i class="bi bi-check-circle-fill"></i>
                     <div>
-                        <div class="fw-bold" style="color:#f1f5f9; font-size:0.9rem;">TLS certificate management</div>
-                        <div class="small" style="color:#94a3b8;">Let's Encrypt managed through the nginx-certbot container</div>
+                        <div class="fw-bold" style="color:var(--ds-text-primary); font-size:0.9rem;">TLS certificate management</div>
+                        <div class="small" style="color:var(--ds-text-secondary);">Let's Encrypt managed through the nginx-certbot container</div>
                     </div>
                 </div>
                 <div class="feature-row">
                     <i class="bi bi-check-circle-fill"></i>
                     <div>
-                        <div class="fw-bold" style="color:#f1f5f9; font-size:0.9rem;">Time-series data</div>
-                        <div class="small" style="color:#94a3b8;">TimescaleDB hypertables for electricity spot prices</div>
+                        <div class="fw-bold" style="color:var(--ds-text-primary); font-size:0.9rem;">Time-series data</div>
+                        <div class="small" style="color:var(--ds-text-secondary);">TimescaleDB hypertables for electricity spot prices</div>
                     </div>
                 </div>
                 <div class="feature-row">
                     <i class="bi bi-check-circle-fill"></i>
                     <div>
-                        <div class="fw-bold" style="color:#f1f5f9; font-size:0.9rem;">Error tracking</div>
-                        <div class="small" style="color:#94a3b8;">Sentry integration for production monitoring</div>
+                        <div class="fw-bold" style="color:var(--ds-text-primary); font-size:0.9rem;">Error tracking</div>
+                        <div class="small" style="color:var(--ds-text-secondary);">Sentry integration for production monitoring</div>
                     </div>
                 </div>
             </div>
@@ -306,7 +305,7 @@
                      hx-trigger="load, every 10s"
                      hx-swap="none"
                      hx-on::after-request="renderServerStats(event)">
-                    <div class="flex items-center gap-2" style="color:#64748b;">
+                    <div class="flex items-center gap-2" style="color:var(--ds-text-muted);">
                         <div class="loading-spinner" role="status" aria-label="Loading server statistics"></div>
                         Loading...
                     </div>
@@ -332,15 +331,13 @@
             tertiaryColor: '#111827'
         }
     });
-    mermaid.run();
-
-    // Ensure SVG doesn't shrink below min-width on mobile
-    setTimeout(() => {
-        document.querySelectorAll('.mermaid svg').forEach(svg => {
-            svg.setAttribute('width', '100%');
-            svg.style.minWidth = '600px';
+    // Phones get a top-to-bottom flow instead of a sideways-scrolling diagram.
+    if (window.matchMedia('(max-width: 40rem)').matches) {
+        document.querySelectorAll('.mermaid').forEach(el => {
+            el.textContent = el.textContent.replace('flowchart LR', 'flowchart TB');
         });
-    }, 800);
+    }
+    mermaid.run();
 </script>
 
 <script>
@@ -349,45 +346,45 @@
         if (!el) return;
         try {
             const d = JSON.parse(event.detail.xhr.responseText);
-            const cpuColor = d.cpu_percent > 80 ? '#f87171' : d.cpu_percent > 50 ? '#fb923c' : '#22d3ee';
-            const memColor = d.memory_percent > 80 ? '#f87171' : d.memory_percent > 60 ? '#fb923c' : '#22d3ee';
+            const cpuColor = d.cpu_percent > 80 ? 'var(--ds-danger)' : d.cpu_percent > 50 ? 'var(--ds-warning)' : 'var(--ds-accent)';
+            const memColor = d.memory_percent > 80 ? 'var(--ds-danger)' : d.memory_percent > 60 ? 'var(--ds-warning)' : 'var(--ds-accent)';
             const dbOk = d.db_response_ms < 200;
             el.innerHTML = `
                 <div class="flex flex-col gap-3">
                     <div>
                         <div class="flex justify-between mb-1" style="font-size:0.8rem;">
-                            <span style="color:#94a3b8;"><i class="bi bi-cpu me-1"></i>CPU</span>
+                            <span style="color:var(--ds-text-secondary);"><i class="bi bi-cpu me-1"></i>CPU</span>
                             <span style="color:${cpuColor}; font-family:'JetBrains Mono',monospace;">${d.cpu_percent}%</span>
                         </div>
-                        <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px;">
+                        <div style="height:4px;background:color-mix(in srgb, var(--ds-text-primary) 6%, transparent);border-radius:2px;">
                             <div style="width:${d.cpu_percent}%;height:100%;background:${cpuColor};border-radius:2px;transition:width 0.6s;"></div>
                         </div>
                     </div>
                     <div>
                         <div class="flex justify-between mb-1" style="font-size:0.8rem;">
-                            <span style="color:#94a3b8;"><i class="bi bi-memory me-1"></i>Memory</span>
+                            <span style="color:var(--ds-text-secondary);"><i class="bi bi-memory me-1"></i>Memory</span>
                             <span style="color:${memColor}; font-family:'JetBrains Mono',monospace;">${d.memory_percent}%</span>
                         </div>
-                        <div style="height:4px;background:rgba(255,255,255,0.06);border-radius:2px;">
+                        <div style="height:4px;background:color-mix(in srgb, var(--ds-text-primary) 6%, transparent);border-radius:2px;">
                             <div style="width:${d.memory_percent}%;height:100%;background:${memColor};border-radius:2px;transition:width 0.6s;"></div>
                         </div>
                     </div>
                     <div style="display:flex; gap:0.75rem; font-size:0.8rem;">
                         <div>
-                            <span style="color:#64748b;"><i class="bi bi-database me-1"></i>DB</span>
-                            <span style="color:${dbOk ? '#22d3ee' : '#f87171'}; font-family:'JetBrains Mono',monospace;"> ${d.db_response_ms}ms</span>
+                            <span style="color:var(--ds-text-muted);"><i class="bi bi-database me-1"></i>DB</span>
+                            <span style="color:${dbOk ? 'var(--ds-accent)' : '#f87171'}; font-family:'JetBrains Mono',monospace;"> ${d.db_response_ms}ms</span>
                         </div>
                         <div>
-                            <span style="color:#64748b; font-family:'JetBrains Mono',monospace;">py${d.python_version} · dj${d.django_version}</span>
+                            <span style="color:var(--ds-text-muted); font-family:'JetBrains Mono',monospace;">py${d.python_version} · dj${d.django_version}</span>
                         </div>
                     </div>
                     ${d.hypertables && d.hypertables.length ? `
-                    <div style="border-top:1px solid rgba(255,255,255,0.05); padding-top:0.75rem;">
-                        <div style="color:#475569; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.5rem;">Hypertables</div>
+                    <div style="border-top:1px solid color-mix(in srgb, var(--ds-text-primary) 5%, transparent); padding-top:0.75rem;">
+                        <div style="color:var(--ds-text-muted); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.5rem;">Hypertables</div>
                         ${d.hypertables.map(h => `
                         <div style="display:flex; justify-content:space-between; font-size:0.8rem; padding:0.2rem 0;">
-                            <span style="color:#64748b; font-family:'JetBrains Mono',monospace;">${h.table}</span>
-                            <span style="color:#22d3ee; font-family:'JetBrains Mono',monospace;">${h.rows.toLocaleString()} rows</span>
+                            <span style="color:var(--ds-text-muted); font-family:'JetBrains Mono',monospace;">${h.table}</span>
+                            <span style="color:var(--ds-accent); font-family:'JetBrains Mono',monospace;">${h.rows.toLocaleString()} rows</span>
                         </div>`).join('')}
                     </div>` : ''}
                 </div>

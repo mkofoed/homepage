@@ -80,10 +80,13 @@ the source of truth.
 
 ## Frontend
 
-- `tailwind/tailwind.src.css`: Tailwind v4 input and `ds-*` design tokens and
-  components.
+- `static/css/design-system.css`: hand-written design system: light/dark
+  `--ds-*` tokens, typography, `ds-*` components, site chrome, and page
+  sections. The single place to change colours or type.
+- `tailwind/tailwind.src.css`: Tailwind v4 input; maps `ds-*` Tailwind colours
+  onto the `--ds-*` custom properties so utilities follow the active theme.
 - `static/css/tailwind.css`: generated, committed Tailwind output.
-- `static/css/`: additional design-system and layout styles.
+- `static/js/site.js`: navigation menus, theme toggle, hero session-log reveal.
 - `static/js/request-lifecycle.js`: request-lifecycle WebSocket/fetch client.
 
 ## Infrastructure

@@ -1,176 +1,127 @@
 {% extends 'core/base.html' %}
 
 {% block title %}About - {{ SITE_NAME }}{% endblock %}
-{% block meta_description %}About Mikkel Kofoed: an AI-assisted software developer and physicist applying modern AI practices across the development lifecycle.{% endblock %}
+{% block meta_description %}About Mikkel Kofoed: senior developer and physicist in Aarhus who builds software with AI coding agents and keeps production accountability.{% endblock %}
 
 {% block content %}
-<style>
-  .timeline-dot {
-    position: absolute;
-    top: 4px;
-    left: -7px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: #22d3ee;
-  }
-</style>
-
-<div class="max-w-4xl mx-auto">
-
-    <!-- Hero Section -->
-    <div class="text-center mb-10 py-8">
-        <img src="https://avatars.githubusercontent.com/u/6918014?v=4" alt="Mikkel Kofoed"
-             style="width: 120px; height: 120px; border-radius: 50%; border: 3px solid rgba(34,211,238,0.4); box-shadow: 0 0 32px rgba(34,211,238,0.2); margin-bottom: 1.25rem;">
-        <h1 style="color: #f1f5f9; font-size: clamp(2rem, 4vw, 3rem); font-weight: 700;">Mikkel Kofoed</h1>
-        <p style="color: #22d3ee; font-size: 1rem; font-weight: 500; margin-bottom: 0.25rem;">Senior developer &middot; Physicist &middot; AI-assisted development</p>
-        <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 1.5rem;">@Fellowmind &middot; Aarhus, Denmark</p>
-        <div class="flex justify-center gap-3">
-            <a href="https://github.com/mkofoed" target="_blank" rel="noopener noreferrer"
-               style="display:inline-block; padding:8px 20px; background:transparent; color:#22d3ee; font-weight:600; border:1.5px solid #22d3ee; border-radius:8px; text-decoration:none; font-size:0.9rem;">
-                <i class="bi bi-github me-2"></i>GitHub
-            </a>
-            <a href="https://www.linkedin.com/in/mbkofoed/" target="_blank" rel="noopener noreferrer"
-               style="display:inline-block; padding:8px 20px; background:#22d3ee; color:#0a0e17; font-weight:600; border-radius:8px; text-decoration:none; font-size:0.9rem;">
-                <i class="bi bi-linkedin me-2"></i>LinkedIn
-            </a>
-        </div>
+<header class="page-intro">
+    <p class="hero__byline">
+        <img src="https://avatars.githubusercontent.com/u/6918014?v=4" alt="" width="40" height="40">
+        <span><strong>Mikkel Kofoed</strong>Senior developer at Fellowmind, Aarhus</span>
+    </p>
+    <h1>Physicist by training, AI&#8209;first developer by practice.</h1>
+    <p>
+        I have spent nearly a decade building large public-sector systems, energy-data platforms and enterprise .NET solutions.
+        Today, coding agents do most of the typing. My job is to frame the work, set the guardrails and stand behind what ships.
+    </p>
+    <div class="hero__actions">
+        <a class="ds-btn-primary" href="https://www.linkedin.com/in/mbkofoed/" target="_blank" rel="noopener noreferrer"><i class="bi bi-linkedin" aria-hidden="true"></i> LinkedIn<span class="sr-only"> (opens in new tab)</span></a>
+        <a class="ds-btn-outline" href="https://github.com/mkofoed" target="_blank" rel="noopener noreferrer"><i class="bi bi-github" aria-hidden="true"></i> GitHub<span class="sr-only"> (opens in new tab)</span></a>
     </div>
+</header>
 
-    <!-- About Summary -->
-    <div class="mb-4 reveal" style="background:#111827; border:1px solid #1e2d40; border-radius:12px; padding:24px;">
-        <h3 class="text-lg font-bold mb-3" style="color:#f1f5f9;">
-            <i class="bi bi-person-lines-fill me-2" style="color:#22d3ee;"></i>About Me
-        </h3>
-        <p class="text-lg mb-0" style="color:#94a3b8; line-height:1.7;">
-            Senior developer and physicist with experience across large-scale public systems, energy data, and enterprise .NET.
-            I focus on sound system design, dependable delivery, and tools that make engineering teams more effective.
-        </p>
+<section class="section pt-0" aria-labelledby="principles-heading">
+    <div class="section__head">
+        <h2 id="principles-heading">What AI&#8209;first means to me</h2>
     </div>
+    <ul class="principles">
+        <li>
+            <h3>Agents by default</h3>
+            <p>Discovery, implementation, test design, review and documentation all start with an agent. Writing code by hand is the exception, not the plan.</p>
+        </li>
+        <li>
+            <h3>Verification over trust</h3>
+            <p>Generated code earns its way in through types, tests and CI gates. The faster agents write, the more the guardrails matter.</p>
+        </li>
+        <li>
+            <h3>Ownership stays human</h3>
+            <p>Architecture, trade-offs and production accountability are mine. An agent can propose a change; it cannot be on call for it.</p>
+        </li>
+    </ul>
+</section>
 
-    <!-- How I Work -->
-    <div class="mb-10 reveal" style="background:#111827; border:1px solid #22d3ee33; border-radius:12px; padding:24px;">
-        <h3 class="text-lg font-bold mb-3" style="color:#f1f5f9;">
-            <i class="bi bi-cpu me-2" style="color:#22d3ee;"></i>AI-Assisted, Engineering-Led
-        </h3>
-        <p class="mb-3" style="color:#94a3b8; line-height:1.7;">
-            I use current AI-assisted development practices across the lifecycle: discovery, system design, implementation,
-            code review, test design, documentation, and delivery. Architecture, trade-offs, and production accountability
-            remain my responsibility.
-        </p>
-        <p class="mb-0" style="color:#94a3b8; line-height:1.7;">
-            This site is a live example. Its visitor insights, electricity dashboard, deployment pipeline, and
-            documentation are built and maintained through disciplined AI-assisted delivery, with clear verification at each stage.
-        </p>
-        <div class="flex flex-wrap gap-2 mt-4">
-            <span class="ds-badge"><i class="bi bi-stars me-1"></i>Claude Code</span>
-            <span class="ds-badge">GitHub Copilot</span>
-            <span class="ds-badge">Coding agents</span>
-            <span class="ds-badge">AI-assisted review</span>
-        </div>
-    </div>
-
-    <div class="grid md:grid-cols-3 gap-6 reveal">
-        <!-- Experience Section -->
-        <div class="md:col-span-2">
-            <h3 class="text-lg font-bold mb-6" style="color:#f1f5f9;">
-                <i class="bi bi-briefcase-fill me-2" style="color:#22d3ee;"></i>Experience
-            </h3>
-
-            <div class="pl-4 mb-6 relative" style="border-left: 2px solid #22d3ee;">
-                <div class="timeline-dot"></div>
-                <h4 class="text-base font-bold mb-1" style="color:#f1f5f9;">Senior Developer</h4>
-                <p class="text-sm mb-2" style="color:#475569;"><a href="https://www.linkedin.com/company/fellowmind" target="_blank" rel="noopener noreferrer" style="color:#22d3ee; text-decoration:none;">Fellowmind</a> &bull; Apr 2023 - Present</p>
-                <p class="text-sm mb-0" style="color:#94a3b8;">
-                    Specializing in .NET and Azure cloud solutions. Architecting and developing scalable
-                    applications, integrating complex data systems, and driving technical excellence in software
-                    delivery.
-                </p>
-            </div>
-
-            <div class="pl-4 mb-6 relative" style="border-left: 2px solid #1e2d40;">
-                <div class="timeline-dot" style="background:#475569;"></div>
-                <h4 class="text-base font-bold mb-1" style="color:#f1f5f9;">Software Engineer</h4>
-                <p class="text-sm mb-2" style="color:#475569;"><a href="https://www.linkedin.com/company/entolabs/" target="_blank" rel="noopener noreferrer" style="color:#22d3ee; text-decoration:none;">Ento Labs</a> &bull; Apr 2022 - Mar 2023</p>
-                <p class="text-sm mb-0" style="color:#94a3b8;">
-                    Full stack development focusing on energy data analysis and visualization. Built robust backend
-                    services with Python/Django and responsive frontends.
-                </p>
-            </div>
-
-            <div class="pl-4 mb-6 relative" style="border-left: 2px solid #1e2d40;">
-                <div class="timeline-dot" style="background:#475569;"></div>
-                <h4 class="text-base font-bold mb-1" style="color:#f1f5f9;">Senior IT Consultant</h4>
-                <p class="text-sm mb-2" style="color:#475569;"><a href="https://www.linkedin.com/company/netcompany-a-s/" target="_blank" rel="noopener noreferrer" style="color:#22d3ee; text-decoration:none;">Netcompany</a> &bull; May 2019 - Apr 2022</p>
-                <p class="text-sm mb-0" style="color:#94a3b8;">
-                    Worked on large-scale public sector IT projects. Promoted from IT Consultant (May 2019 - Dec
-                    2021) to Senior IT Consultant (Jan 2022 - Apr 2022). Focused on PostgreSQL and critical system
-                    reliability.
-                </p>
-            </div>
-
-            <div class="pl-4 mb-6 relative" style="border-left: 2px solid #1e2d40;">
-                <div class="timeline-dot" style="background:#475569;"></div>
-                <h4 class="text-base font-bold mb-1" style="color:#f1f5f9;">Developer</h4>
-                <p class="text-sm mb-2" style="color:#475569;"><a href="https://www.linkedin.com/company/plecto" target="_blank" rel="noopener noreferrer" style="color:#22d3ee; text-decoration:none;">Plecto</a> &bull; Nov 2017 - May 2019</p>
-                <p class="text-sm mb-0" style="color:#94a3b8;">
-                    Developed real-time dashboard solutions using Redis and PostgreSQL. Focused on performance
-                    optimization and user experience.
-                </p>
-            </div>
-        </div>
-
-        <!-- Skills Section -->
+<section class="section" aria-labelledby="experience-heading">
+    <div class="profile">
         <div>
-            <h3 class="text-lg font-bold mb-6" style="color:#f1f5f9;">
-                <i class="bi bi-tools me-2" style="color:#22d3ee;"></i>Skills
-            </h3>
-
-            <div class="mb-5">
-                <h4 class="text-xs uppercase tracking-widest font-bold mb-3" style="color:#22d3ee;">AI &amp; Productivity</h4>
-                <div class="flex flex-wrap gap-2">
-                    <span class="ds-badge">Claude Code</span>
-                    <span class="ds-badge">GitHub Copilot</span>
-                    <span class="ds-badge">OpenClaw</span>
-                    <span class="ds-badge">LLMs</span>
-                </div>
-            </div>
-
-            <div class="mb-5">
-                <h4 class="text-xs uppercase tracking-widest font-bold mb-3" style="color:#475569;">.NET &amp; Microsoft</h4>
-                <div class="flex flex-wrap gap-2">
-                    <span class="ds-badge">C#</span>
-                    <span class="ds-badge">.NET</span>
-                    <span class="ds-badge">ASP.NET Core</span>
-                    <span class="ds-badge">Azure</span>
-                    <span class="ds-badge">Entity Framework</span>
-                    <span class="ds-badge">SQL Server</span>
-                </div>
-            </div>
-
-            <div class="mb-5">
-                <h4 class="text-xs uppercase tracking-widest font-bold mb-3" style="color:#475569;">Open Source &amp; Web</h4>
-                <div class="flex flex-wrap gap-2">
-                    <span class="ds-badge">Python</span>
-                    <span class="ds-badge">Django</span>
-                    <span class="ds-badge">Docker</span>
-                    <span class="ds-badge">PostgreSQL</span>
-                    <span class="ds-badge">HTMX</span>
-                    <span class="ds-badge">Tailwind CSS</span>
-                    <span class="ds-badge">Linux</span>
-                </div>
-            </div>
-
-            <div>
-                <h4 class="text-xs uppercase tracking-widest font-bold mb-3" style="color:#475569;">Domain</h4>
-                <div class="flex flex-wrap gap-2">
-                    <span class="ds-badge">Data Analysis</span>
-                    <span class="ds-badge">Physics</span>
-                    <span class="ds-badge">Software Engineering</span>
-                </div>
-            </div>
+            <h2 id="experience-heading" class="text-2xl font-bold mt-0 mb-2">Experience</h2>
+            <ol class="timeline">
+                <li class="timeline__item">
+                    <span class="timeline__when">Apr 2023 – now</span>
+                    <div>
+                        <h3>Senior Developer</h3>
+                        <a class="timeline__org" href="https://www.linkedin.com/company/fellowmind" target="_blank" rel="noopener noreferrer">Fellowmind<span class="sr-only"> (opens in new tab)</span></a>
+                        <p>.NET and Azure cloud solutions: architecting scalable applications, integrating complex data systems and raising the bar for delivery.</p>
+                    </div>
+                </li>
+                <li class="timeline__item">
+                    <span class="timeline__when">Apr 2022 – Mar 2023</span>
+                    <div>
+                        <h3>Software Engineer</h3>
+                        <a class="timeline__org" href="https://www.linkedin.com/company/entolabs/" target="_blank" rel="noopener noreferrer">Ento Labs<span class="sr-only"> (opens in new tab)</span></a>
+                        <p>Full-stack development for energy data analysis and visualisation, with Python and Django backends and responsive frontends.</p>
+                    </div>
+                </li>
+                <li class="timeline__item">
+                    <span class="timeline__when">May 2019 – Apr 2022</span>
+                    <div>
+                        <h3>Senior IT Consultant</h3>
+                        <a class="timeline__org" href="https://www.linkedin.com/company/netcompany-a-s/" target="_blank" rel="noopener noreferrer">Netcompany<span class="sr-only"> (opens in new tab)</span></a>
+                        <p>Large-scale public-sector systems with a focus on PostgreSQL and reliability. Promoted from IT Consultant to Senior IT Consultant in January 2022.</p>
+                    </div>
+                </li>
+                <li class="timeline__item">
+                    <span class="timeline__when">Nov 2017 – May 2019</span>
+                    <div>
+                        <h3>Developer</h3>
+                        <a class="timeline__org" href="https://www.linkedin.com/company/plecto" target="_blank" rel="noopener noreferrer">Plecto<span class="sr-only"> (opens in new tab)</span></a>
+                        <p>Real-time dashboards on Redis and PostgreSQL, with a focus on performance and user experience.</p>
+                    </div>
+                </li>
+            </ol>
         </div>
-    </div>
 
-</div>
+        <aside aria-label="Skills">
+            <div class="aside-block">
+                <h2>AI and agents</h2>
+                <ul class="tag-list">
+                    <li class="ds-badge">Claude Code</li>
+                    <li class="ds-badge">GitHub Copilot</li>
+                    <li class="ds-badge">Cursor</li>
+                    <li class="ds-badge">OpenClaw</li>
+                    <li class="ds-badge">LLMs</li>
+                </ul>
+            </div>
+            <div class="aside-block">
+                <h2>.NET and Microsoft</h2>
+                <ul class="tag-list">
+                    <li class="ds-badge">C#</li>
+                    <li class="ds-badge">ASP.NET Core</li>
+                    <li class="ds-badge">Azure</li>
+                    <li class="ds-badge">Entity Framework</li>
+                    <li class="ds-badge">SQL Server</li>
+                </ul>
+            </div>
+            <div class="aside-block">
+                <h2>Open source and web</h2>
+                <ul class="tag-list">
+                    <li class="ds-badge">Python</li>
+                    <li class="ds-badge">Django</li>
+                    <li class="ds-badge">PostgreSQL</li>
+                    <li class="ds-badge">Docker</li>
+                    <li class="ds-badge">HTMX</li>
+                    <li class="ds-badge">Tailwind CSS</li>
+                    <li class="ds-badge">Linux</li>
+                </ul>
+            </div>
+            <div class="aside-block">
+                <h2>Domain</h2>
+                <ul class="tag-list">
+                    <li class="ds-badge">Physics</li>
+                    <li class="ds-badge">Data analysis</li>
+                    <li class="ds-badge">Energy markets</li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+</section>
 {% endblock %}

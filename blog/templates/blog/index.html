@@ -5,42 +5,44 @@
 {% block meta_description %}Technical notes and project write-ups from Mikkel Kofoed on software engineering, systems, and AI-assisted development.{% endblock %}
 
 {% block content %}
+<header class="page-intro">
+    <h1>Writing</h1>
+    <p>Notes on working with coding agents, software engineering and energy data.</p>
+</header>
 <div class="grid gap-8 lg:grid-cols-3">
-    <section class="lg:col-span-2">
-        <h1 class="mb-4 text-3xl font-bold">Latest post</h1>
+    <section class="lg:col-span-2" aria-labelledby="latest-heading">
+        <h2 id="latest-heading" class="mt-0 mb-4 text-xl font-bold">Latest post</h2>
         {% if latest_post %}
-        <div class="ds-card ds-glow-sm reveal">
-            <div class="ds-card-body">
-                <h2 class="card-title">
-                    <a href="{% url 'blog_detail' latest_post.pk %}" style="color: var(--ds-text-primary); transition: color var(--ds-transition-fast);">
-                        {{ latest_post.title }}
-                    </a>
-                </h2>
-                <p class="ds-text-muted small">
-                    Posted on {{ latest_post.created_at }} by {{ latest_post.author }}
-                </p>
-                <div class="card-text">{{ latest_post.content|markdown }}</div>
-            </section>
-        </div>
+        <article class="ds-card">
+            <h3 class="mt-0 text-2xl font-bold">
+                <a href="{% url 'blog_detail' latest_post.pk %}" style="color: var(--ds-text-primary);">{{ latest_post.title }}</a>
+            </h3>
+            <p class="ds-text-muted text-sm">
+                <time datetime="{{ latest_post.created_at|date:'c' }}">{{ latest_post.created_at|date:"j M Y" }}</time>, by {{ latest_post.author }}
+            </p>
+            <div class="prose-content">{{ latest_post.content|markdown }}</div>
+        </article>
         {% else %}
-        <p>No posts yet.</p>
+        <p class="ds-text-secondary">No posts yet. The first notes are on the way.</p>
         {% endif %}
-    </div>
-    <aside>
-        <h2 class="mb-3 text-xl font-bold">Recent posts</h2>
-        <div class="space-y-3 mb-4 reveal">
+    </section>
+    <aside aria-labelledby="recent-heading">
+        <h2 id="recent-heading" class="mt-0 mb-4 text-xl font-bold">Recent posts</h2>
+        {% if recent_posts %}
+        <ul class="notes__list mb-6">
             {% for post in recent_posts %}
-            <a href="{% url 'blog_detail' post.pk %}" class="ds-card block">
-                <div>
-                    <h3 class="mb-1 text-base font-semibold" style="color: var(--ds-text-primary);">{{ post.title }}</h3>
-                    <small class="ds-text-muted">{{ post.created_at|date:"M d, Y" }}</small>
-                </div>
-            </a>
-            {% empty %}
-            <div>No recent posts.</div>
+            <li>
+                <a href="{% url 'blog_detail' post.pk %}">
+                    <span>{{ post.title }}</span>
+                    <time datetime="{{ post.created_at|date:'c' }}">{{ post.created_at|date:"j M Y" }}</time>
+                </a>
+            </li>
             {% endfor %}
-        </div>
-        <a href="{% url 'blog_list' %}" class="ds-btn-outline">View All Posts</a>
+        </ul>
+        {% else %}
+        <p class="notes__empty mb-6">No earlier posts yet.</p>
+        {% endif %}
+        <a href="{% url 'blog_list' %}" class="ds-btn-outline">All posts</a>
     </aside>
 </div>
 {% endblock %}

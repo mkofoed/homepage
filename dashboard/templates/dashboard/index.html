@@ -89,22 +89,22 @@
         display: inline-block;
         padding: 0.35rem 1rem;
         border-radius: var(--ds-radius-md, 8px);
-        border: 1px solid var(--ds-border, #1e2d40);
-        background: var(--ds-surface, #111827);
+        border: 1px solid var(--ds-border);
+        background: var(--ds-surface);
         font-size: 0.9rem;
         font-weight: 500;
-        color: var(--ds-text-secondary, #94a3b8);
+        color: var(--ds-text-secondary);
         cursor: pointer;
         transition: all 150ms;
     }
     .area-switch__input:checked + .area-switch__button {
-        background: var(--ds-accent, #22d3ee);
-        color: #0a0e17;
-        border-color: var(--ds-accent, #22d3ee);
-        box-shadow: 0 0 12px rgba(34, 211, 238, 0.3);
+        background: var(--ds-accent);
+        color: var(--ds-on-accent);
+        border-color: var(--ds-accent);
+        box-shadow: 0 0 12px color-mix(in srgb, var(--ds-accent) 30%, transparent);
     }
     .area-switch__input:focus-visible + .area-switch__button {
-        outline: 2px solid var(--ds-accent, #22d3ee);
+        outline: 2px solid var(--ds-accent);
         outline-offset: 2px;
     }
     /* Chart controls */
@@ -126,22 +126,22 @@
     .res-btn {
         padding: 0.25rem 0.6rem;
         border-radius: var(--ds-radius-sm, 4px);
-        border: 1px solid var(--ds-border, #1e2d40);
-        background: var(--ds-surface, #111827);
-        color: var(--ds-text-secondary, #94a3b8);
+        border: 1px solid var(--ds-border);
+        background: var(--ds-surface);
+        color: var(--ds-text-secondary);
         font-size: 0.75rem;
         font-weight: 500;
         cursor: pointer;
         transition: all 150ms;
     }
     .res-btn:hover {
-        border-color: var(--ds-accent, #22d3ee);
-        color: var(--ds-text-primary, #f1f5f9);
+        border-color: var(--ds-accent);
+        color: var(--ds-text-primary);
     }
     .res-btn.active {
-        background: var(--ds-accent, #22d3ee);
-        color: #0a0e17;
-        border-color: var(--ds-accent, #22d3ee);
+        background: var(--ds-accent);
+        color: var(--ds-on-accent);
+        border-color: var(--ds-accent);
     }
     .chart-controls__nav {
         display: flex;
@@ -151,22 +151,22 @@
     .zoom-btn, .nav-btn {
         padding: 0.3rem 0.75rem;
         border-radius: var(--ds-radius-sm, 4px);
-        border: 1px solid var(--ds-border, #1e2d40);
-        background: var(--ds-surface, #111827);
-        color: var(--ds-text-secondary, #94a3b8);
+        border: 1px solid var(--ds-border);
+        background: var(--ds-surface);
+        color: var(--ds-text-secondary);
         font-size: 0.8rem;
         font-weight: 500;
         cursor: pointer;
         transition: all 150ms;
     }
     .zoom-btn:hover, .nav-btn:hover {
-        border-color: var(--ds-accent, #22d3ee);
-        color: var(--ds-text-primary, #f1f5f9);
+        border-color: var(--ds-accent);
+        color: var(--ds-text-primary);
     }
     .zoom-btn.active {
-        background: var(--ds-accent, #22d3ee);
-        color: #0a0e17;
-        border-color: var(--ds-accent, #22d3ee);
+        background: var(--ds-accent);
+        color: var(--ds-on-accent);
+        border-color: var(--ds-accent);
     }
     .nav-btn {
         font-size: 1rem;

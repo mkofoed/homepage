@@ -1,22 +1,26 @@
-# Pre-merge quality gate.
+# Quality gate, defined once.
 #
-# deploy.yml runs the same checks on push to `main`, but by then the deploy is
-# already in flight. This workflow runs them on the pull request so a failure is
-# visible before merge. Keep the check list in sync with the `quality` job in
-# deploy.yml — if a check is added there, add it here too.
+# Runs on every pull request, and deploy.yml calls this same workflow before it
+# builds and deploys, so the two can never drift apart. Job names are the
+# required status checks in scripts/setup-branch-protection.sh: rename one and
+# update that list too. Jobs that only make sense before merge check
+# `github.event_name == 'pull_request'`; inside a called workflow that is the
+# caller's event, so they skip during a deploy.
 name: CI
 
 on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Superseded pushes to a pull request are cancelled; a deploy's gate never is.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   python:
@@ -88,7 +92,7 @@ jobs:
     - name: Set up Node
       uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4
       with:
-        node-version: "20"
+        node-version: "22"
         cache: npm
 
     - name: Install locked dependencies
@@ -125,3 +129,128 @@ jobs:
 
     - name: Validate docker-compose.prod.yml
       run: docker compose -f docker-compose.prod.yml config --quiet
+
+  migrations:
+    name: Migrations on TimescaleDB
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    # The unit tests use SQLite with migrations disabled, so this is the only
+    # place the TimescaleDB SQL and the deploy migration step run before
+    # production. Same image digest as docker-compose.prod.yml.
+    services:
+      db:
+        image: timescale/timescaledb:latest-pg18@sha256:91a6c11a7c598b098cbab2d59c36895cd6b6b49fd0aa37f6cdd6d2e3e3e3d6ca
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: homepage
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_user -d homepage"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      SECRET_KEY: this-is-a-long-random-test-only-secret-key-for-django-checks
+      SQL_USER: ci_user
+      SQL_PASSWORD: ci_password
+      SQL_HOST: localhost
+      SQL_DATABASE: homepage
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+    - name: Set up Python
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      with:
+        python-version: "3.14"
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+      with:
+        version: "0.11.29"
+        enable-cache: true
+        cache-dependency-glob: uv.lock
+
+    - name: Install locked dependencies
+      run: uv sync --locked
+
+    - name: Ensure the TimescaleDB extension, as deploy.sh does
+      run: docker exec ${{ job.services.db.id }} psql -U ci_user -d homepage -c "CREATE EXTENSION IF NOT EXISTS timescaledb;"
+
+    - name: First deploy migrates a fresh database
+      run: uv run python manage.py migrate_for_deploy
+
+    - name: Second deploy finds nothing to do
+      run: |
+        uv run python manage.py migrate_for_deploy
+        uv run python manage.py migrate --check
+
+    - name: Repairs the record drift production once had
+      run: |
+        uv run python manage.py migrate dashboard 0005 --fake
+        uv run python manage.py migrate_for_deploy
+        uv run python manage.py migrate --check
+
+    - name: TimescaleDB migrations reverse and reapply
+      run: |
+        uv run python manage.py migrate dashboard 0005
+        uv run python manage.py migrate_for_deploy
+        uv run python manage.py migrate --check
+
+  shell:
+    name: Shell scripts pass shellcheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+      with:
+        version: "0.11.29"
+
+    # Same shellcheck release as the pre-commit hook.
+    - name: Run shellcheck
+      run: uvx --from shellcheck-py==0.10.0.1 shellcheck deploy.sh rollback.sh setup_hetzner.sh scripts/*.sh
+
+  image:
+    name: Production image builds
+    # deploy.yml builds and pushes the real image itself.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+    # Only to read the build cache. Dependabot pull requests may not get package
+    # access; the build then runs without the cache instead of failing.
+    - name: Log in to GHCR
+      continue-on-error: true
+      uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@f95db51fddba0c2d1ec667646a06c2ce06100226 # v3
+
+    - name: Build without pushing
+      uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+      with:
+        context: .
+        file: ./Dockerfile.prod
+        push: false
+        cache-from: type=registry,ref=ghcr.io/${{ github.repository_owner }}/homepage-web:buildcache

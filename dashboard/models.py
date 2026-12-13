@@ -119,3 +119,60 @@ class SpotPriceYearly(models.Model):
 
     def __str__(self) -> str:
         return f"{self.price_area} {self.bucket:%Y}"
+
+
+class GridReading(models.Model):
+    """One minute of the Danish power system, from Energinet's PowerSystemRightNow.
+
+    Stored in a TimescaleDB hypertable partitioned on ``timestamp``; one row per minute
+    makes the timestamp itself the natural, idempotent key. Exchange columns follow
+    Energinet's convention: positive means power flows into the first-named area
+    (Denmark imports), negative means it flows out.
+    """
+
+    timestamp = models.DateTimeField(primary_key=True, help_text="UTC minute the values are valid for")
+    co2_g_per_kwh = models.FloatField(null=True, help_text="Estimated CO2 intensity, g/kWh")
+    production_large_mw = models.FloatField(null=True, help_text="Plants >= 100 MW")
+    production_small_mw = models.FloatField(null=True, help_text="Plants < 100 MW")
+    solar_mw = models.FloatField(null=True)
+    offshore_wind_mw = models.FloatField(null=True)
+    onshore_wind_mw = models.FloatField(null=True)
+    exchange_dk1_de_mw = models.FloatField(null=True)
+    exchange_dk1_nl_mw = models.FloatField(null=True)
+    exchange_dk1_gb_mw = models.FloatField(null=True)
+    exchange_dk1_no_mw = models.FloatField(null=True)
+    exchange_dk1_se_mw = models.FloatField(null=True)
+    exchange_dk1_dk2_mw = models.FloatField(null=True)
+    exchange_dk2_de_mw = models.FloatField(null=True)
+    exchange_dk2_se_mw = models.FloatField(null=True)
+    exchange_bornholm_se_mw = models.FloatField(null=True)
+
+    class Meta:
+        ordering = ["-timestamp"]
+
+    def __str__(self) -> str:
+        return f"Grid {self.timestamp:%Y-%m-%d %H:%M}"
+
+
+class GridQuarterHour(models.Model):
+    """Read-only: TimescaleDB 15-minute continuous aggregate over ``GridReading``.
+
+    Real-time aggregation is enabled, so the newest, not-yet-materialised buckets are
+    computed from the raw hypertable at query time.
+    """
+
+    bucket = models.DateTimeField(primary_key=True)
+    co2_g_per_kwh = models.FloatField(null=True)
+    wind_mw = models.FloatField(null=True)
+    solar_mw = models.FloatField(null=True)
+    plants_mw = models.FloatField(null=True)
+    net_import_mw = models.FloatField(null=True)
+    sample_count = models.BigIntegerField()
+
+    class Meta:
+        managed = False
+        db_table = "dashboard_grid_quarterhour"
+        ordering = ["bucket"]
+
+    def __str__(self) -> str:
+        return f"Grid {self.bucket:%Y-%m-%d %H:%M}"

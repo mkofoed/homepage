@@ -3,6 +3,7 @@ WebSocket consumers for real-time features.
 
 - PresenceConsumer: "who's watching" counter per page
 - PriceTickerConsumer: live electricity price updates
+- GridLiveConsumer: live state of the Danish power system
 """
 
 import json
@@ -163,3 +164,30 @@ class RequestLifecycleConsumer(AsyncWebsocketConsumer):
                 }
             )
         )
+
+
+class GridLiveConsumer(AsyncWebsocketConsumer):
+    """
+    Streams one-minute snapshots of the Danish power system.
+    URL: ws/grid/ — receive-only; the Celery beat task pushes each new minute.
+    """
+
+    async def connect(self):
+        from channels.db import database_sync_to_async
+
+        from dashboard.services.grid import GRID_GROUP, get_grid_snapshot
+
+        await self.channel_layer.group_add(GRID_GROUP, self.channel_name)
+        await self.accept()
+
+        snapshot = await database_sync_to_async(get_grid_snapshot)()
+        if snapshot is not None:
+            await self.send(text_data=json.dumps({"type": "grid_update", "snapshot": snapshot}))
+
+    async def disconnect(self, close_code):
+        from dashboard.services.grid import GRID_GROUP
+
+        await self.channel_layer.group_discard(GRID_GROUP, self.channel_name)
+
+    async def grid_update(self, event):
+        await self.send(text_data=json.dumps({"type": "grid_update", "snapshot": event["snapshot"]}))

@@ -7,7 +7,7 @@ TimescaleDB, Redis, Celery, Channels, HTMX, and Tailwind CSS v4. Containers and
 CI run Python 3.14, and `pyproject.toml` pins `requires-python = ">=3.14"`.
 
 That floor is load-bearing, not aspirational: `core/views.py`,
-`dashboard/views.py`, and `visitors/services/geoip.py` use PEP 758 syntax
+`dashboard/views.py`, and `dashboard/services/grid.py` use PEP 758 syntax
 (unparenthesised multiple exception types, `except ValueError, AttributeError:`),
 which is a `SyntaxError` on 3.13 and earlier. Ruff formats to that style because
 `target-version = "py314"`. Do not "fix" those clauses by adding parentheses —
@@ -104,7 +104,7 @@ Use `npm ci` on a fresh checkout or after frontend dependency changes. Use the
 smallest validation that covers the change, escalate when shared behavior is
 affected, and always run `git diff --check` after edits. The test settings use
 SQLite in memory, disable app migrations, replace Redis/Channels with in-memory
-backends, and omit visitor middleware; they do not validate TimescaleDB SQL,
+backends; they do not validate TimescaleDB SQL, continuous aggregates,
 production proxy behavior, or deployment configuration.
 
 ## Application boundaries
@@ -112,11 +112,10 @@ production proxy behavior, or deployment configuration.
 - `core/`: shared pages, health and metrics endpoints, system/GitHub services,
   Channels consumers, and the request-lifecycle demonstration.
 - `blog/`: posts, Markdown rendering, public blog views, and blog templates.
-- `dashboard/`: Energinet ingestion, electricity-price calculations,
-  TimescaleDB models, Celery jobs, and dashboard HTMX partials.
+- `dashboard/`: Energinet ingestion, electricity-price calculations, the live
+  power-grid page, TimescaleDB models, Celery jobs, and dashboard HTMX
+  partials.
 - `showcase/`: public DRF demonstration endpoints and their service logic.
-- `visitors/`: privacy-preserving visitor middleware, GeoIP processing,
-  persistence, and background tasks.
 - `config/`: settings, root URL routing, ASGI/Channels routing, and Celery
   configuration.
 
@@ -140,6 +139,11 @@ have explicit timeouts and testable failure behavior; mock them in unit tests.
   DK2.
 - The hourly, daily, monthly, and yearly spot-price models map read-only
   continuous aggregates and must remain `managed = False`.
+- `dashboard.GridReading` is a hypertable keyed by its UTC minute; the poll
+  overlaps earlier minutes on purpose, so ingestion must stay an upsert.
+  `GridQuarterHour` maps its real-time 15-minute continuous aggregate and must
+  remain `managed = False`. Exchange values keep Energinet's sign: positive
+  means Denmark imports.
 - Use generated migrations for ordinary Django schema changes. TimescaleDB
   hypertables, compression, policies, and continuous aggregates require
   explicit reversible SQL migrations and validation against PostgreSQL with
@@ -148,8 +152,8 @@ have explicit timeouts and testable failure behavior; mock them in unit tests.
   backend `1`, Django cache `2`, and Channels `3`. Coordinate any change across
   settings, workers, and deployment.
 - Celery tasks should be bounded, idempotent where practical, and explicit
-  about retries and time limits. Do not pass secrets or unnecessary visitor
-  data in task payloads.
+  about retries and time limits. Do not pass secrets or personal data in task
+  payloads.
 - Async Channels consumers must not call synchronous ORM or blocking I/O
   directly; use `database_sync_to_async` or `sync_to_async` at the boundary.
   Keep WebSocket routes in `config/ws_routing.py` and preserve production
@@ -177,16 +181,9 @@ have explicit timeouts and testable failure behavior; mock them in unit tests.
 
 - Never log, print, commit, or copy secrets. Document placeholders only in
   `.env.example`.
-- Visitor analytics may use the direct proxy address from `X-Real-IP`, but must
-  never trust client-supplied forwarding headers or persist/log raw IP
-  addresses. Raw addresses are converted to daily salted hashes in the
-  background GeoIP task.
-- Keep bot, static/media, health, analytics API, non-success, and HTMX requests
-  excluded from visitor tracking.
-- The public visitor map must remain k-anonymous and approximate: group by
-  coordinates rounded to one decimal degree, count distinct hashed visitors,
-  expose only groups with at least three visitors, and never expose city,
-  exact-location, raw-IP, or live per-visitor data.
+- The site does not track visitors. Do not reintroduce analytics, IP
+  geolocation, or persistence of raw or hashed client addresses without an
+  explicit requirement.
 - Keep API validation, CSRF protection, authentication boundaries, rate
   limits, allowed-host/origin checks, security headers, and Nginx's unknown-host
   rejection intact unless a requirement explicitly changes them.

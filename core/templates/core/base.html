@@ -50,13 +50,13 @@
                 <div class="site-nav__links">
                     <a href="{% url 'home' %}#method" class="nav-link">How I work</a>
                     <div class="relative">
-                        <button id="showcase-menu-button" type="button" class="nav-link" aria-expanded="false" aria-controls="showcase-menu"{% if '/architecture/' in path or '/dashboard/' in path or '/visitors/' in path or '/api/playground/' in path %} aria-current="page"{% endif %}>
+                        <button id="showcase-menu-button" type="button" class="nav-link" aria-expanded="false" aria-controls="showcase-menu"{% if '/architecture/' in path or '/dashboard/' in path or '/grid/' in path or '/api/playground/' in path %} aria-current="page"{% endif %}>
                             Live work <i class="bi bi-chevron-down" aria-hidden="true"></i>
                         </button>
                         <div id="showcase-menu" class="dropdown-panel hidden">
                             <a href="{% url 'dashboard:home' %}" class="dropdown-panel-item" hx-boost="false"><i class="bi bi-lightning-charge" aria-hidden="true"></i><span>Electricity prices<small>Danish spot prices, live</small></span></a>
                             <a href="{% url 'architecture' %}" class="dropdown-panel-item" hx-boost="false"><i class="bi bi-diagram-3" aria-hidden="true"></i><span>Architecture<small>How this site runs in production</small></span></a>
-                            <a href="{% url 'visitor_map' %}" class="dropdown-panel-item" hx-boost="false"><i class="bi bi-globe2" aria-hidden="true"></i><span>Visitor map<small>Privacy-preserving analytics</small></span></a>
+                            <a href="{% url 'grid_live' %}" class="dropdown-panel-item" hx-boost="false"><i class="bi bi-broadcast" aria-hidden="true"></i><span>Power grid, live<small>Denmark's flows and CO&#8322;, every minute</small></span></a>
                             <a href="{% url 'api_playground' %}" class="dropdown-panel-item" hx-boost="false"><i class="bi bi-terminal" aria-hidden="true"></i><span>API playground<small>Call the REST API in the browser</small></span></a>
                             <a href="{% url 'swagger-ui' %}" class="dropdown-panel-item" target="_blank" rel="noopener noreferrer"><i class="bi bi-file-earmark-code" aria-hidden="true"></i><span>API reference<span class="sr-only"> (opens in new tab)</span><small>OpenAPI / Swagger</small></span></a>
                         </div>
@@ -102,7 +102,7 @@
                 <div class="mobile-nav-group">Live work</div>
                 <a href="{% url 'dashboard:home' %}" class="mobile-nav-link" hx-boost="false">Electricity prices</a>
                 <a href="{% url 'architecture' %}" class="mobile-nav-link" hx-boost="false">Architecture</a>
-                <a href="{% url 'visitor_map' %}" class="mobile-nav-link" hx-boost="false">Visitor map</a>
+                <a href="{% url 'grid_live' %}" class="mobile-nav-link" hx-boost="false">Power grid, live</a>
                 <a href="{% url 'api_playground' %}" class="mobile-nav-link" hx-boost="false">API playground</a>
                 <a href="{% url 'swagger-ui' %}" class="mobile-nav-link" target="_blank" rel="noopener noreferrer">API reference <span class="sr-only">(opens in new tab)</span></a>
                 {% if user.is_authenticated %}

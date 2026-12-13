@@ -43,20 +43,6 @@ def architecture(request: HttpRequest) -> HttpResponse:
     return render(request, "core/architecture.html")
 
 
-def visitor_map(request: HttpRequest) -> HttpResponse:
-    """Visitor map showcase page."""
-    from visitors.services.stats import get_visitor_summary
-
-    return render(request, "core/visitor_map.html", get_visitor_summary())
-
-
-def visitor_map_data(request: HttpRequest) -> JsonResponse:
-    """API endpoint returning k-anonymous, approximate visitor geo data for the map."""
-    from visitors.services.stats import get_visitor_map_features
-
-    return JsonResponse({"type": "FeatureCollection", "features": get_visitor_map_features()})
-
-
 def health_check(request: HttpRequest) -> JsonResponse:
     """API endpoint returning system health metrics."""
     from .services.system_metrics import check_database_health
